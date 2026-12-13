@@ -1,0 +1,6 @@
+{
+  "name": "Alerte Rouge",
+  "description": "Application d'alarme d'urgence Android avec sirène 800-7000 Hz, flash écran rouge/blanc, stroboscope torche caméra, contournement mode silencieux et intégration Samsung Routines.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

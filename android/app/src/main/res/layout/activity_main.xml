@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0B0D11">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Alerte Rouge"
+            android:textColor="#FFFFFF"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Sirène 800–7000 Hz · Flash écran &amp; caméra · Samsung Routines"
+            android:textColor="#94A3B8"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnTriggerAlarm"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginTop="20dp"
+            android:backgroundTint="#DC2626"
+            android:text="DÉCLENCHER L'ALERTE"
+            android:textColor="#FFFFFF"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnGrantDnd"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="#1E293B"
+            android:text="Autoriser contournement Mode Silencieux (NPD)"
+            android:textColor="#F8FAFC" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Fréquence clignotement écran"
+            android:textColor="#E2E8F0"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvScreenHz"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="6 Hz"
+            android:textColor="#EF4444" />
+
+        <SeekBar
+            android:id="@+id/seekScreenHz"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="20" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Fréquence flash appareil photo"
+            android:textColor="#E2E8F0"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvTorchHz"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="5 Hz"
+            android:textColor="#EF4444" />
+
+        <SeekBar
+            android:id="@+id/seekTorchHz"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="15" />
+
+        <CheckBox
+            android:id="@+id/cbShowAlertText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:checked="true"
+            android:text="Afficher en grand sur l'écran"
+            android:textColor="#F8FAFC" />
+
+        <EditText
+            android:id="@+id/etAlertText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Texte affiché (ex: Alerte)"
+            android:text="Alerte"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#64748B" />
+
+        <CheckBox
+            android:id="@+id/cbBypassSilent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:checked="true"
+            android:text="Forcer en mode silencieux &amp; restaurer à l'acquittement"
+            android:textColor="#F8FAFC" />
+
+    </LinearLayout>
+</ScrollView>
