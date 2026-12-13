@@ -4,6 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#DC2626"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:fitsSystemWindows="true"
     android:gravity="center"
     android:orientation="vertical"
@@ -13,7 +15,9 @@
         android:id="@+id/alertTextFrame"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
         <TextView
             android:id="@+id/tvAlertHeadline"
@@ -21,6 +25,7 @@
             android:layout_height="match_parent"
             android:layout_gravity="center"
             android:gravity="center"
+            android:includeFontPadding="false"
             android:text="ALERTE"
             android:textAllCaps="true"
             android:textColor="#FFFFFF"

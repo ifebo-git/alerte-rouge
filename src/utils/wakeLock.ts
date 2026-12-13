@@ -23,6 +23,14 @@ export async function requestAppFullscreen(): Promise<boolean> {
   try {
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
       await document.documentElement.requestFullscreen();
+      try {
+        const orientation = screen.orientation as ScreenOrientation & {
+          lock?: (orientation: string) => Promise<void>;
+        };
+        await orientation?.lock?.('portrait-primary');
+      } catch {
+        // Orientation lock unsupported on desktop or non-installed browsers
+      }
       return true;
     }
   } catch {
@@ -33,6 +41,11 @@ export async function requestAppFullscreen(): Promise<boolean> {
 
 export async function exitAppFullscreen(): Promise<void> {
   try {
+    try {
+      screen.orientation?.unlock?.();
+    } catch {
+      // Ignore
+    }
     if (document.fullscreenElement && document.exitFullscreen) {
       await document.exitFullscreen();
     }

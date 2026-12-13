@@ -1,15 +1,19 @@
 package com.alerte.urgence
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
@@ -48,8 +52,12 @@ class AlarmActivity : AppCompatActivity() {
         }
     }
 
+    private var lastFittedW = -1
+    private var lastFittedH = -1
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
@@ -111,45 +119,118 @@ class AlarmActivity : AppCompatActivity() {
         }
 
         alertTextView.visibility = View.VISIBLE
-        alertTextView.text = settings.alertText.ifBlank { profileTheme.defaultMessage }.uppercase()
+        TextViewCompat.setAutoSizeTextTypeWithDefaults(
+            alertTextView,
+            TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE
+        )
+        alertTextView.ellipsize = null
 
-        if (settings.textFitMode == "single-line") {
+        val rawText = settings.alertText.ifBlank { profileTheme.defaultMessage }.uppercase()
+        val isSingleLine = settings.textFitMode == "single-line"
+        val displayText = if (isSingleLine) {
+            rawText.replace(Regex("\\s+"), " ").trim()
+        } else {
+            rawText.trim()
+        }.ifEmpty { "ALERTE" }
+
+        alertTextView.text = displayText
+        if (isSingleLine) {
             alertTextView.isSingleLine = true
             alertTextView.maxLines = 1
-            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
-                alertTextView,
-                14,
-                150,
-                2,
-                TypedValue.COMPLEX_UNIT_SP
-            )
         } else {
             alertTextView.isSingleLine = false
-            alertTextView.maxLines = 6
+            alertTextView.maxLines = 20
             alertTextView.breakStrategy = Layout.BREAK_STRATEGY_SIMPLE
             alertTextView.hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
-            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
-                alertTextView,
-                14,
-                120,
-                2,
-                TypedValue.COMPLEX_UNIT_SP
-            )
         }
 
         val rotDeg = settings.textOrientation.toFloatOrNull() ?: 0f
         alertTextView.rotation = rotDeg
 
-        if (rotDeg == 90f || rotDeg == -90f) {
-            textFrame.post {
-                val w = textFrame.width
-                val h = textFrame.height
-                if (w > 0 && h > 0) {
-                    val lp = FrameLayout.LayoutParams(h, w, Gravity.CENTER)
-                    alertTextView.layoutParams = lp
-                }
+        val fitAction = {
+            val frameW = textFrame.width
+            val frameH = textFrame.height
+            if (frameW > 0 && frameH > 0 && (frameW != lastFittedW || frameH != lastFittedH)) {
+                lastFittedW = frameW
+                lastFittedH = frameH
+                fitTextToFrame(displayText, isSingleLine, rotDeg, frameW, frameH)
             }
         }
+
+        textFrame.viewTreeObserver.addOnGlobalLayoutListener(
+            object : ViewTreeObserver.OnGlobalLayoutListener {
+                override fun onGlobalLayout() {
+                    if (textFrame.width > 0 && textFrame.height > 0) {
+                        textFrame.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                        fitAction()
+                    }
+                }
+            }
+        )
+        textFrame.post(fitAction)
+    }
+
+    private fun fitTextToFrame(
+        displayText: String,
+        isSingleLine: Boolean,
+        rotDeg: Float,
+        frameW: Int,
+        frameH: Int
+    ) {
+        val isSideways = rotDeg == 90f || rotDeg == -90f
+        val marginPx = (16f * resources.displayMetrics.density).toInt()
+        val availW = ((if (isSideways) frameH else frameW) - marginPx).coerceAtLeast(100)
+        val availH = ((if (isSideways) frameW else frameH) - marginPx).coerceAtLeast(80)
+
+        alertTextView.setPadding(0, 0, 0, 0)
+        alertTextView.layoutParams = FrameLayout.LayoutParams(availW, availH, Gravity.CENTER)
+
+        val words = displayText.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val testPaint = TextPaint(alertTextView.paint)
+
+        var low = 12f
+        var high = availH.toFloat().coerceIn(40f, 650f)
+        var best = low
+
+        repeat(18) {
+            val mid = (low + high) / 2f
+            testPaint.textSize = mid
+
+            val fits = if (isSingleLine) {
+                val textWidth = testPaint.measureText(displayText)
+                val fm = testPaint.fontMetrics
+                val textHeight = fm.descent - fm.ascent
+                textWidth <= availW * 0.96f && textHeight <= availH * 0.92f
+            } else {
+                val longestWordFits = words.all { testPaint.measureText(it) <= availW * 0.95f }
+                if (!longestWordFits) {
+                    false
+                } else {
+                    val layout = StaticLayout.Builder
+                        .obtain(displayText, 0, displayText.length, testPaint, availW)
+                        .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                        .setIncludePad(false)
+                        .setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
+                        .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
+                        .build()
+                    var maxLineWidth = 0f
+                    for (line in 0 until layout.lineCount) {
+                        val lw = layout.getLineWidth(line)
+                        if (lw > maxLineWidth) maxLineWidth = lw
+                    }
+                    layout.height <= availH * 0.94f && maxLineWidth <= availW * 0.98f
+                }
+            }
+
+            if (fits) {
+                best = mid
+                low = mid
+            } else {
+                high = mid
+            }
+        }
+
+        alertTextView.setTextSize(TypedValue.COMPLEX_UNIT_PX, best)
     }
 
     private fun startAlarmEngines() {

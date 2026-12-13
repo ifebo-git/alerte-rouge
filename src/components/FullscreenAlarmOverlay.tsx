@@ -45,9 +45,9 @@ export const FullscreenAlarmOverlay: React.FC<FullscreenAlarmOverlayProps> = ({
 
       textEl.style.width = config.textFitMode === 'single-line' ? 'auto' : `${availW}px`;
 
-      let low = 16;
-      let high = 180;
-      let best = 24;
+      let low = 12;
+      let high = 320;
+      let best = 16;
 
       while (low <= high) {
         const mid = Math.floor((low + high) / 2);
@@ -186,7 +186,7 @@ export const FullscreenAlarmOverlay: React.FC<FullscreenAlarmOverlayProps> = ({
               overflowWrap: 'normal',
               hyphens: 'none',
             }}
-            className={`font-display font-extrabold uppercase leading-[1.05] tracking-tight text-center ${
+            className={`shrink-0 font-display font-extrabold uppercase leading-[1.05] tracking-tight text-center ${
               config.textFitMode === 'single-line' ? 'whitespace-nowrap' : 'whitespace-normal'
             }`}
           >
