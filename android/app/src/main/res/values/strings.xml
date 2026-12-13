@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Alerte Rouge</string>
+    <string name="shortcut_trigger_short">Déclencher alerte</string>
+    <string name="shortcut_trigger_long">Déclencher l\'alarme d\'urgence</string>
     <color name="ic_launcher_bg">#0B0D11</color>
 </resources>

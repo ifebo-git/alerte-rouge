@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="trigger_alarm"
+        android:enabled="true"
+        android:icon="@drawable/ic_alarm_exclamation"
+        android:shortcutShortLabel="@string/shortcut_trigger_short"
+        android:shortcutLongLabel="@string/shortcut_trigger_long">
+        <intent
+            android:action="com.alerte.urgence.ACTION_TRIGGER_ALARM"
+            android:targetPackage="com.alerte.urgence"
+            android:targetClass="com.alerte.urgence.RoutineTriggerActivity" />
+    </shortcut>
+</shortcuts>

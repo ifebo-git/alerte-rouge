@@ -23,6 +23,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AlerteRouge">
 
+        <!-- Écran principal de paramétrage (icône unique du lanceur) -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -31,8 +32,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- Activité plein écran d'alerte -->
         <activity
             android:name=".AlarmActivity"
             android:exported="false"
@@ -42,11 +47,13 @@
             android:turnScreenOn="true"
             android:theme="@style/Theme.AlerteRouge.Fullscreen" />
 
+        <!-- Point d'entrée pour Samsung Modes & Routines, Raccourcis et Deep Links -->
         <activity
             android:name=".RoutineTriggerActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:noHistory="true"
+            android:label="@string/shortcut_trigger_short"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="com.alerte.urgence.ACTION_TRIGGER_ALARM" />
@@ -60,20 +67,11 @@
                     android:scheme="alerte-urgence"
                     android:host="trigger" />
             </intent-filter>
-        </activity>
-
-        <activity-alias
-            android:name=".RoutineLauncherAlias"
-            android:enabled="true"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:label="Alerte — Déclencher"
-            android:targetActivity=".RoutineTriggerActivity">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-        </activity-alias>
+        </activity>
 
     </application>
 

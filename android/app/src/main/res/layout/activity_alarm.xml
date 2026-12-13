@@ -4,6 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#DC2626"
+    android:fitsSystemWindows="true"
     android:gravity="center"
     android:orientation="vertical"
     android:padding="24dp">
@@ -31,5 +32,15 @@
         android:textColor="#FFFFFF"
         android:textSize="20sp"
         android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/btnOpenSettings"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="10dp"
+        android:backgroundTint="#1E293B"
+        android:text="Acquitter et ouvrir les paramètres"
+        android:textColor="#F8FAFC"
+        android:textSize="13sp" />
 
 </LinearLayout>

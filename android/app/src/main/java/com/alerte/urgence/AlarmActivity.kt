@@ -1,5 +1,6 @@
 package com.alerte.urgence
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -22,6 +23,7 @@ class AlarmActivity : AppCompatActivity() {
     private lateinit var rootContainer: View
     private lateinit var alertTextView: TextView
     private lateinit var ackButton: Button
+    private lateinit var settingsButton: Button
 
     private val handler = Handler(Looper.getMainLooper())
     private var flashPhase = false
@@ -62,6 +64,7 @@ class AlarmActivity : AppCompatActivity() {
         rootContainer = findViewById(R.id.alarmRoot)
         alertTextView = findViewById(R.id.tvAlertHeadline)
         ackButton = findViewById(R.id.btnAcknowledge)
+        settingsButton = findViewById(R.id.btnOpenSettings)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -79,7 +82,11 @@ class AlarmActivity : AppCompatActivity() {
         alertTextView.text = settings.alertText.uppercase()
 
         ackButton.setOnClickListener {
-            acknowledgeAndClose()
+            acknowledgeAndClose(openSettingsAfter = false)
+        }
+
+        settingsButton.setOnClickListener {
+            acknowledgeAndClose(openSettingsAfter = true)
         }
 
         startAlarmEngines()
@@ -100,7 +107,8 @@ class AlarmActivity : AppCompatActivity() {
         }
 
         if (settings.torchEnabled) {
-            torchController.start(settings.torchFlashHz)
+            val torchHz = if (settings.syncTorchWithScreen) settings.screenFlashHz else settings.torchFlashHz
+            torchController.start(torchHz)
         }
 
         if (settings.screenFlashEnabled && settings.screenColorMode != "solid-red") {
@@ -143,7 +151,7 @@ class AlarmActivity : AppCompatActivity() {
         }
     }
 
-    private fun acknowledgeAndClose() {
+    private fun acknowledgeAndClose(openSettingsAfter: Boolean) {
         if (isAcknowledged) return
         isAcknowledged = true
         handler.removeCallbacksAndMessages(null)
@@ -152,6 +160,14 @@ class AlarmActivity : AppCompatActivity() {
 
         if (settings.restoreVolumeOnAck) {
             volumeManager.restoreInitialVolumes()
+        }
+
+        if (openSettingsAfter) {
+            startActivity(
+                Intent(this, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                }
+            )
         }
 
         finish()

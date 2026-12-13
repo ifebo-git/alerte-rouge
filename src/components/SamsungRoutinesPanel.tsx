@@ -68,10 +68,10 @@ export const SamsungRoutinesPanel: React.FC<SamsungRoutinesPanelProps> = ({
               <strong className="text-white">3.</strong> Dans <strong>Si</strong>, choisissez votre déclencheur (ex : <em>Notification reçue avec mot-clé</em>, <em>SMS reçu</em>, <em>Appel manqué</em>, <em>Double appui touche latérale</em>).
             </li>
             <li>
-              <strong className="text-white">4.</strong> Dans <strong>Alors</strong>, touchez <strong>Applications &gt; Ouvrir une application ou exécuter un raccourci</strong>.
+              <strong className="text-white">4.</strong> Dans <strong>Alors</strong>, touchez <strong>Applications &gt; Ouvrir une application ou exécuter une action d&apos;application</strong>.
             </li>
             <li>
-              <strong className="text-white">5.</strong> Sélectionnez <strong>Alerte — Déclencher</strong> (alias direct vers <code className="font-mono text-red-400">RoutineTriggerActivity</code>). L&apos;alarme démarre sans aucune confirmation.
+              <strong className="text-white">5.</strong> Sélectionnez <strong>Alerte Rouge</strong> puis choisissez l&apos;action <strong>Déclencher alerte</strong> (ou utilisez le lien <code className="font-mono text-red-400">alerte-urgence://trigger</code>). L&apos;icône principale <strong>Alerte Rouge</strong> reste dédiée aux paramètres.
             </li>
           </ol>
         </section>

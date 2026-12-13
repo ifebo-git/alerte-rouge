@@ -48,7 +48,7 @@ export function generateAndroidProjectFiles(config: AlarmConfig): AndroidSourceF
         android:supportsRtl="true"
         android:theme="@style/Theme.AlerteRouge">
 
-        <!-- Écran principal de paramétrage -->
+        <!-- Écran principal de paramétrage (icône unique du lanceur) -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -57,6 +57,9 @@ export function generateAndroidProjectFiles(config: AlarmConfig): AndroidSourceF
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- Activité plein écran d'alerte (bypass écran verrouillé) -->
@@ -69,12 +72,13 @@ export function generateAndroidProjectFiles(config: AlarmConfig): AndroidSourceF
             android:turnScreenOn="true"
             android:theme="@style/Theme.AlerteRouge.Fullscreen" />
 
-        <!-- Activité déclenchée par Samsung Modes & Routines ou Deep Link -->
+        <!-- Activité déclenchée par Samsung Modes & Routines, Raccourcis ou Deep Link -->
         <activity
             android:name=".RoutineTriggerActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:noHistory="true"
+            android:label="@string/shortcut_trigger_short"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="com.alerte.urgence.ACTION_TRIGGER_ALARM" />
@@ -88,21 +92,11 @@ export function generateAndroidProjectFiles(config: AlarmConfig): AndroidSourceF
                     android:scheme="alerte-urgence"
                     android:host="trigger" />
             </intent-filter>
-        </activity>
-
-        <!-- Raccourci direct visible dans Samsung Modes & Routines -> Ouvrir une application -->
-        <activity-alias
-            android:name=".RoutineLauncherAlias"
-            android:enabled="true"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:label="Alerte — Déclencher"
-            android:targetActivity=".RoutineTriggerActivity">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-        </activity-alias>
+        </activity>
 
     </application>
 
@@ -654,6 +648,25 @@ import androidx.appcompat.app.AppCompatActivity
 class RoutineTriggerActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        if (intent?.action == Intent.ACTION_CREATE_SHORTCUT) {
+            val triggerIntent = Intent(this, RoutineTriggerActivity::class.java).apply {
+                action = "com.alerte.urgence.ACTION_TRIGGER_ALARM"
+            }
+            @Suppress("DEPRECATION")
+            val result = Intent().apply {
+                putExtra(Intent.EXTRA_SHORTCUT_INTENT, triggerIntent)
+                putExtra(Intent.EXTRA_SHORTCUT_NAME, getString(R.string.shortcut_trigger_short))
+                putExtra(
+                    Intent.EXTRA_SHORTCUT_ICON_RESOURCE,
+                    Intent.ShortcutIconResource.fromContext(this@RoutineTriggerActivity, R.drawable.ic_alarm_exclamation)
+                )
+            }
+            setResult(RESULT_OK, result)
+            finish()
+            return
+        }
+
         val alarmIntent = Intent(this, AlarmActivity::class.java).apply {
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
@@ -1008,12 +1021,34 @@ class MainActivity : AppCompatActivity() {
 `,
     },
     {
+      path: 'app/src/main/res/xml/shortcuts.xml',
+      language: 'xml',
+      description: 'Raccourci statique reconnu par Samsung Modes et Routines (« Déclencher alerte »).',
+      content: `<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="trigger_alarm"
+        android:enabled="true"
+        android:icon="@drawable/ic_alarm_exclamation"
+        android:shortcutShortLabel="@string/shortcut_trigger_short"
+        android:shortcutLongLabel="@string/shortcut_trigger_long">
+        <intent
+            android:action="com.alerte.urgence.ACTION_TRIGGER_ALARM"
+            android:targetPackage="com.alerte.urgence"
+            android:targetClass="com.alerte.urgence.RoutineTriggerActivity" />
+    </shortcut>
+</shortcuts>
+`,
+    },
+    {
       path: 'app/src/main/res/values/strings.xml',
       language: 'xml',
       description: 'Ressources texte et couleurs.',
       content: `<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Alerte Rouge</string>
+    <string name="shortcut_trigger_short">Déclencher alerte</string>
+    <string name="shortcut_trigger_long">Déclencher l\\'alarme d\\'urgence</string>
     <color name="ic_launcher_bg">#0B0D11</color>
 </resources>
 `,

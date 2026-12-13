@@ -12,6 +12,7 @@ data class AlarmSettings(
     val screenFlashHz: Float = 6f,
     val screenMaxBrightness: Boolean = true,
     val torchEnabled: Boolean = true,
+    val syncTorchWithScreen: Boolean = false,
     val torchFlashHz: Float = 5f,
     val showAlertText: Boolean = true,
     val alertText: String = "Alerte",
@@ -34,6 +35,7 @@ data class AlarmSettings(
                 screenFlashHz = p.getFloat("screenFlashHz", 6f),
                 screenMaxBrightness = p.getBoolean("screenMaxBrightness", true),
                 torchEnabled = p.getBoolean("torchEnabled", true),
+                syncTorchWithScreen = p.getBoolean("syncTorchWithScreen", false),
                 torchFlashHz = p.getFloat("torchFlashHz", 5f),
                 showAlertText = p.getBoolean("showAlertText", true),
                 alertText = p.getString("alertText", "Alerte") ?: "Alerte",
@@ -54,6 +56,7 @@ data class AlarmSettings(
                 .putFloat("screenFlashHz", s.screenFlashHz)
                 .putBoolean("screenMaxBrightness", s.screenMaxBrightness)
                 .putBoolean("torchEnabled", s.torchEnabled)
+                .putBoolean("syncTorchWithScreen", s.syncTorchWithScreen)
                 .putFloat("torchFlashHz", s.torchFlashHz)
                 .putBoolean("showAlertText", s.showAlertText)
                 .putString("alertText", s.alertText)
