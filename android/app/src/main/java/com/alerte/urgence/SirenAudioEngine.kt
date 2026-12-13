@@ -45,7 +45,7 @@ class SirenAudioEngine {
             )
             .setAudioFormat(
                 AudioFormat.Builder()
-                    .setEncoding(AudioAttributes.ENCODING_PCM_16BIT)
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                     .setSampleRate(sampleRate)
                     .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                     .build()
