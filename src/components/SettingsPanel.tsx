@@ -1,425 +1,562 @@
 import React from 'react';
-import { RotateCcw } from 'lucide-react';
+import { Play, RotateCcw } from 'lucide-react';
 import {
+  ALARM_ORDER,
+  ALARM_THEMES,
   AlarmConfig,
-  AlertTextSize,
-  DEFAULT_ALARM_CONFIG,
+  AlarmId,
+  createDefaultAlarmConfig,
   DEFAULT_INITIAL_VOLUMES,
+  SCREEN_HZ_OPTIONS,
   ScreenColorMode,
+  SIREN_DURATION_OPTIONS,
+  SIREN_FREQ_OPTIONS,
   SirenWaveform,
+  TextFitMode,
+  TextOrientation,
+  TORCH_HZ_OPTIONS,
+  VibrationType,
   VolumeChannels,
 } from '../types/alarm';
 
 interface SettingsPanelProps {
+  selectedAlarmId: AlarmId;
   config: AlarmConfig;
   initialVolumes: VolumeChannels;
+  onSelectAlarm: (id: AlarmId) => void;
   onChangeConfig: (next: AlarmConfig) => void;
   onChangeInitialVolumes: (next: VolumeChannels) => void;
+  onTriggerAlarm: (id: AlarmId) => void;
 }
 
+const selectClass =
+  'mt-1.5 min-h-[44px] w-full rounded-xl border border-zinc-700 bg-[#0B0D11] px-3.5 text-sm font-medium text-white focus:outline-none focus:ring-2';
+
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({
+  selectedAlarmId,
   config,
   initialVolumes,
+  onSelectAlarm,
   onChangeConfig,
   onChangeInitialVolumes,
+  onTriggerAlarm,
 }) => {
+  const theme = ALARM_THEMES[selectedAlarmId];
+
   const update = <K extends keyof AlarmConfig>(key: K, value: AlarmConfig[K]) => {
     onChangeConfig({ ...config, [key]: value });
   };
 
-  const colorModes: { id: ScreenColorMode; label: string }[] = [
-    { id: 'red-white', label: 'Rouge / Blanc' },
-    { id: 'red-black', label: 'Rouge / Noir' },
-    { id: 'white-black', label: 'Blanc / Noir' },
-    { id: 'solid-red', label: 'Rouge fixe' },
-  ];
+  const handleMinHzChange = (nextMin: number) => {
+    let nextMax = config.sirenMaxHz;
+    if (nextMax <= nextMin) {
+      const higherOption = SIREN_FREQ_OPTIONS.find((f) => f > nextMin);
+      nextMax = higherOption ?? 7000;
+    }
+    onChangeConfig({
+      ...config,
+      sirenMinHz: nextMin,
+      sirenMaxHz: nextMax,
+    });
+  };
 
-  const waveforms: { id: SirenWaveform; label: string }[] = [
-    { id: 'sawtooth', label: 'Dents de scie' },
-    { id: 'square', label: 'Carré' },
-    { id: 'sine', label: 'Sinusoïde' },
-  ];
-
-  const textSizes: { id: AlertTextSize; label: string }[] = [
-    { id: 'large', label: 'Grand' },
-    { id: 'xlarge', label: 'Très grand' },
-    { id: 'fullscreen', label: 'Plein écran' },
-  ];
+  const validMaxOptions = SIREN_FREQ_OPTIONS.filter((f) => f > config.sirenMinHz);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+      {/* Header + Alarm Profile Selector */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-800/90 bg-[#12151C] p-5">
+        <div className="min-w-0 flex-1">
           <h2 className="font-display text-2xl font-bold text-white">
-            Paramètres de l&apos;application
+            Paramètres — {theme.label}
           </h2>
           <p className="mt-1 text-sm text-zinc-400">
-            Toutes les fréquences, couleurs et règles de volume sont appliquées en direct et incluses dans l&apos;export Android.
+            Modifiez un profil indépendamment : tous les boutons et réglages s&apos;adaptent à la couleur choisie.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            onChangeConfig(DEFAULT_ALARM_CONFIG);
-            onChangeInitialVolumes(DEFAULT_INITIAL_VOLUMES);
-          }}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 whitespace-nowrap shrink-0"
-        >
-          <RotateCcw className="h-4 w-4" />
-          <span>Réinitialiser</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="min-w-[180px]">
+            <label htmlFor="alarm-profile-select" className="block text-[11px] font-semibold text-zinc-400">
+              Alarme à paramétrer
+            </label>
+            <select
+              id="alarm-profile-select"
+              value={selectedAlarmId}
+              onChange={(e) => onSelectAlarm(e.target.value as AlarmId)}
+              style={{ borderColor: theme.hex }}
+              className="mt-1 min-h-[44px] w-full rounded-xl border-2 bg-[#0B0D11] px-3 text-sm font-bold text-white focus:outline-none"
+            >
+              {ALARM_ORDER.map((id) => (
+                <option key={id} value={id}>
+                  {ALARM_THEMES[id].label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              onChangeConfig(createDefaultAlarmConfig(selectedAlarmId));
+              onChangeInitialVolumes(DEFAULT_INITIAL_VOLUMES);
+            }}
+            style={{ backgroundColor: theme.hex, color: theme.textOnAccent }}
+            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
+          >
+            <RotateCcw className="h-4 w-4" />
+            <span>Réinitialiser {theme.shortLabel}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onTriggerAlarm(selectedAlarmId)}
+            style={{ backgroundColor: theme.hex, color: theme.textOnAccent }}
+            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
+          >
+            <Play className="h-4 w-4 fill-current" />
+            <span>Tester</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* 1. Screen Flash & "Alerte" Display */}
-        <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6 space-y-5">
-          <div className="flex items-center justify-between">
-            <h3 className="font-display text-lg font-bold text-white">
-              Écran &amp; Affichage « {config.alertText || 'Alerte'} »
-            </h3>
-            <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-semibold text-zinc-300">
-              <input
-                type="checkbox"
-                checked={config.screenFlashEnabled}
-                onChange={(e) => update('screenFlashEnabled', e.target.checked)}
-                className="h-4 w-4 accent-red-600"
-              />
-              <span>Clignotement actif</span>
-            </label>
-          </div>
+        {/* 1) ÉCRAN */}
+        <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6 space-y-4">
+          <h3 className="font-display text-lg font-bold" style={{ color: theme.hex }}>
+            1) Écran
+          </h3>
 
-          <div>
-            <div className="flex items-center justify-between text-xs text-zinc-300">
-              <span>Fréquence du flash écran</span>
-              <span className="font-mono tabular-nums font-bold text-red-400">
-                {config.screenFlashHz} Hz
-              </span>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="screen-enabled" className="block text-xs font-medium text-zinc-300">
+                Clignotement écran
+              </label>
+              <select
+                id="screen-enabled"
+                value={config.screenFlashEnabled ? 'on' : 'off'}
+                onChange={(e) => update('screenFlashEnabled', e.target.value === 'on')}
+                className={selectClass}
+              >
+                <option value="on">Activé</option>
+                <option value="off">Désactivé</option>
+              </select>
             </div>
-            <input
-              type="range"
-              min={0.5}
-              max={20}
-              step={0.5}
-              value={config.screenFlashHz}
-              onChange={(e) => update('screenFlashHz', Number(e.target.value))}
-              className="mt-2 h-2 w-full cursor-pointer"
-            />
-          </div>
 
-          <div>
-            <span className="block text-xs font-medium text-zinc-300">
-              Alternance de couleurs intense
-            </span>
-            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {colorModes.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => update('screenColorMode', m.id)}
-                  className={`min-h-[44px] rounded-xl px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
-                    config.screenColorMode === m.id
-                      ? 'bg-red-600 text-white'
-                      : 'border border-zinc-800 bg-[#0B0D11] text-zinc-300 hover:bg-zinc-800'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
+            <div>
+              <label htmlFor="screen-hz" className="block text-xs font-medium text-zinc-300">
+                Fréquence alternance couleur
+              </label>
+              <select
+                id="screen-hz"
+                value={config.screenFlashHz}
+                onChange={(e) => update('screenFlashHz', Number(e.target.value))}
+                className={selectClass}
+              >
+                {SCREEN_HZ_OPTIONS.map((hz) => (
+                  <option key={hz} value={hz}>
+                    {hz} Hz
+                  </option>
+                ))}
+              </select>
             </div>
-          </div>
 
-          <div className="space-y-3 border-t border-zinc-800/80 pt-4">
-            <label className="flex min-h-[44px] cursor-pointer items-center justify-between text-sm text-zinc-200">
-              <span>Afficher en grand sur l&apos;écran</span>
+            <div>
+              <label htmlFor="screen-color-mode" className="block text-xs font-medium text-zinc-300">
+                Alternance couleur ({theme.shortLabel})
+              </label>
+              <select
+                id="screen-color-mode"
+                value={config.screenColorMode}
+                onChange={(e) => update('screenColorMode', e.target.value as ScreenColorMode)}
+                className={selectClass}
+              >
+                <option value="color-white">{theme.shortLabel} / Blanc</option>
+                <option value="color-black">{theme.shortLabel} / Noir</option>
+                <option value="solid-color">{theme.shortLabel} fixe</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="screen-brightness" className="block text-xs font-medium text-zinc-300">
+                Luminosité maximale
+              </label>
+              <select
+                id="screen-brightness"
+                value={config.screenMaxBrightness ? 'on' : 'off'}
+                onChange={(e) => update('screenMaxBrightness', e.target.value === 'on')}
+                className={selectClass}
+              >
+                <option value="on">Activée (100% + écran allumé)</option>
+                <option value="off">Normale</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="show-alert-text" className="block text-xs font-medium text-zinc-300">
+                Affichage du message
+              </label>
+              <select
+                id="show-alert-text"
+                value={config.showAlertText ? 'on' : 'off'}
+                onChange={(e) => update('showAlertText', e.target.value === 'on')}
+                className={selectClass}
+              >
+                <option value="on">Affiché</option>
+                <option value="off">Masqué</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="alert-text-input" className="block text-xs font-medium text-zinc-300">
+                Message affiché personnalisable
+              </label>
               <input
-                type="checkbox"
-                checked={config.showAlertText}
-                onChange={(e) => update('showAlertText', e.target.checked)}
-                className="h-5 w-5 accent-red-600"
+                id="alert-text-input"
+                type="text"
+                value={config.alertText}
+                onChange={(e) => update('alertText', e.target.value)}
+                placeholder={theme.defaultMessage}
+                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-zinc-700 bg-[#0B0D11] px-3.5 text-sm font-semibold text-white focus:outline-none"
               />
-            </label>
+            </div>
 
-            {config.showAlertText && (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="alert-text-input" className="block text-xs text-zinc-400">
-                    Message affiché
-                  </label>
-                  <input
-                    id="alert-text-input"
-                    type="text"
-                    value={config.alertText}
-                    onChange={(e) => update('alertText', e.target.value)}
-                    placeholder="Alerte"
-                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-zinc-700 bg-[#0B0D11] px-3.5 text-sm font-semibold text-white focus:border-red-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <span className="block text-xs text-zinc-400">Taille du texte</span>
-                  <div className="mt-1.5 flex gap-1.5">
-                    {textSizes.map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => update('alertTextSize', s.id)}
-                        className={`min-h-[44px] flex-1 rounded-xl px-2 text-xs font-semibold whitespace-nowrap ${
-                          config.alertTextSize === s.id
-                            ? 'bg-red-600 text-white'
-                            : 'border border-zinc-800 bg-[#0B0D11] text-zinc-300'
-                        }`}
-                      >
-                        {s.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
+            <div>
+              <label htmlFor="text-orientation" className="block text-xs font-medium text-zinc-300">
+                Orientation texte
+              </label>
+              <select
+                id="text-orientation"
+                value={config.textOrientation}
+                onChange={(e) => update('textOrientation', e.target.value as TextOrientation)}
+                className={selectClass}
+              >
+                <option value="0">Normal (0°)</option>
+                <option value="180">Inversé (180°)</option>
+                <option value="-90">Vertical gauche (-90°)</option>
+                <option value="90">Vertical droite (+90°)</option>
+              </select>
+            </div>
 
-            <label className="flex min-h-[44px] cursor-pointer items-center justify-between text-sm text-zinc-200">
-              <span>Luminosité maximale &amp; écran maintenu allumé</span>
-              <input
-                type="checkbox"
-                checked={config.screenMaxBrightness}
-                onChange={(e) => update('screenMaxBrightness', e.target.checked)}
-                className="h-5 w-5 accent-red-600"
-              />
-            </label>
+            <div>
+              <label htmlFor="text-fit-mode" className="block text-xs font-medium text-zinc-300">
+                Taille du texte
+              </label>
+              <select
+                id="text-fit-mode"
+                value={config.textFitMode}
+                onChange={(e) => update('textFitMode', e.target.value as TextFitMode)}
+                className={selectClass}
+              >
+                <option value="single-line">Taille adaptée sur 1 ligne</option>
+                <option value="multi-line">Plusieurs lignes sans scission de mot</option>
+              </select>
+            </div>
           </div>
         </section>
 
-        {/* 2. Siren 800-7000 Hz & Camera Torch */}
-        <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6 space-y-5">
-          <div className="flex items-center justify-between">
-            <h3 className="font-display text-lg font-bold text-white">
-              Sirène acoustique &amp; Flash LED
-            </h3>
-            <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-semibold text-zinc-300">
-              <input
-                type="checkbox"
-                checked={config.sirenEnabled}
-                onChange={(e) => update('sirenEnabled', e.target.checked)}
-                className="h-4 w-4 accent-red-600"
-              />
-              <span>Sirène active</span>
-            </label>
-          </div>
+        {/* 2) SIRÈNE */}
+        <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6 space-y-4">
+          <h3 className="font-display text-lg font-bold" style={{ color: theme.hex }}>
+            2) Sirène (50 Hz – 7000 Hz)
+          </h3>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <div className="flex justify-between text-xs text-zinc-300">
-                <span>Fréquence basse</span>
-                <span className="font-mono tabular-nums font-bold text-white">
-                  {config.sirenMinHz} Hz
-                </span>
-              </div>
-              <input
-                type="range"
-                min={200}
-                max={2500}
-                step={50}
-                value={config.sirenMinHz}
-                onChange={(e) => update('sirenMinHz', Number(e.target.value))}
-                className="mt-2 h-2 w-full cursor-pointer"
-              />
+              <label htmlFor="siren-enabled" className="block text-xs font-medium text-zinc-300">
+                Sirène sonore
+              </label>
+              <select
+                id="siren-enabled"
+                value={config.sirenEnabled ? 'on' : 'off'}
+                onChange={(e) => update('sirenEnabled', e.target.value === 'on')}
+                className={selectClass}
+              >
+                <option value="on">Activée</option>
+                <option value="off">Désactivée</option>
+              </select>
             </div>
 
             <div>
-              <div className="flex justify-between text-xs text-zinc-300">
-                <span>Fréquence haute</span>
-                <span className="font-mono tabular-nums font-bold text-red-400">
-                  {config.sirenMaxHz} Hz
-                </span>
-              </div>
-              <input
-                type="range"
-                min={3000}
-                max={10000}
-                step={100}
+              <label htmlFor="siren-waveform" className="block text-xs font-medium text-zinc-300">
+                Forme du signal sonore
+              </label>
+              <select
+                id="siren-waveform"
+                value={config.sirenWaveform}
+                onChange={(e) => update('sirenWaveform', e.target.value as SirenWaveform)}
+                className={selectClass}
+              >
+                <option value="sawtooth-up">Dent de scie croissante</option>
+                <option value="sawtooth-down">Dent de scie décroissante</option>
+                <option value="triangle">Triangle</option>
+                <option value="square">Carré</option>
+                <option value="sine">Sinusoïdale</option>
+                <option value="random">Aléatoire</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="siren-min-hz" className="block text-xs font-medium text-zinc-300">
+                Fréquence basse (50–6500 Hz)
+              </label>
+              <select
+                id="siren-min-hz"
+                value={config.sirenMinHz}
+                onChange={(e) => handleMinHzChange(Number(e.target.value))}
+                className={selectClass}
+              >
+                {SIREN_FREQ_OPTIONS.filter((f) => f < 7000).map((f) => (
+                  <option key={f} value={f}>
+                    {f} Hz
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="siren-max-hz" className="block text-xs font-medium text-zinc-300">
+                Fréquence haute (&gt; {config.sirenMinHz} Hz, max 7000)
+              </label>
+              <select
+                id="siren-max-hz"
                 value={config.sirenMaxHz}
                 onChange={(e) => update('sirenMaxHz', Number(e.target.value))}
-                className="mt-2 h-2 w-full cursor-pointer"
-              />
+                className={selectClass}
+              >
+                {validMaxOptions.map((f) => (
+                  <option key={f} value={f}>
+                    {f} Hz
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="siren-duration" className="block text-xs font-medium text-zinc-300">
+                Durée de l&apos;alternance (0.4s – 10s)
+              </label>
+              <select
+                id="siren-duration"
+                value={config.sirenSweepDurationSec}
+                onChange={(e) => update('sirenSweepDurationSec', Number(e.target.value))}
+                className={selectClass}
+              >
+                {SIREN_DURATION_OPTIONS.map((sec) => (
+                  <option key={sec} value={sec}>
+                    {sec.toFixed(1)} s
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="force-max-vol" className="block text-xs font-medium text-zinc-300">
+                Volumes pendant l&apos;alerte
+              </label>
+              <select
+                id="force-max-vol"
+                value={config.forceMaxVolume ? 'max' : 'keep'}
+                onChange={(e) => update('forceMaxVolume', e.target.value === 'max')}
+                className={selectClass}
+              >
+                <option value="max">Tout forcer à 100% MAX</option>
+                <option value="keep">Conserver volumes actuels</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="bypass-silent" className="block text-xs font-medium text-zinc-300">
+                Mode silencieux / NPD
+              </label>
+              <select
+                id="bypass-silent"
+                value={config.bypassSilentMode ? 'force' : 'respect'}
+                onChange={(e) => update('bypassSilentMode', e.target.value === 'force')}
+                className={selectClass}
+              >
+                <option value="force">Forcer même en silencieux</option>
+                <option value="respect">Respecter le mode silencieux</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="restore-vol" className="block text-xs font-medium text-zinc-300">
+                Restauration à l&apos;acquittement
+              </label>
+              <select
+                id="restore-vol"
+                value={config.restoreVolumeOnAck ? 'restore' : 'keep'}
+                onChange={(e) => update('restoreVolumeOnAck', e.target.value === 'restore')}
+                className={selectClass}
+              >
+                <option value="restore">Restaurer les volumes initiaux</option>
+                <option value="keep">Ne pas restaurer</option>
+              </select>
             </div>
           </div>
+        </section>
 
-          <div>
-            <div className="flex justify-between text-xs text-zinc-300">
-              <span>Durée du cycle de balayage</span>
-              <span className="font-mono tabular-nums font-bold text-white">
-                {config.sirenSweepDurationSec.toFixed(1)} s
-              </span>
+        {/* 3) VIBREUR */}
+        <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6 space-y-4">
+          <h3 className="font-display text-lg font-bold" style={{ color: theme.hex }}>
+            3) Vibreur
+          </h3>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="vib-enabled" className="block text-xs font-medium text-zinc-300">
+                Activer le vibreur
+              </label>
+              <select
+                id="vib-enabled"
+                value={config.vibrationEnabled ? 'on' : 'off'}
+                onChange={(e) => update('vibrationEnabled', e.target.value === 'on')}
+                className={selectClass}
+              >
+                <option value="on">Activé</option>
+                <option value="off">Désactivé</option>
+              </select>
             </div>
-            <input
-              type="range"
-              min={0.4}
-              max={3.5}
-              step={0.1}
-              value={config.sirenSweepDurationSec}
-              onChange={(e) => update('sirenSweepDurationSec', Number(e.target.value))}
-              className="mt-2 h-2 w-full cursor-pointer"
-            />
-          </div>
 
-          <div>
-            <span className="block text-xs font-medium text-zinc-300">Forme d&apos;onde</span>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              {waveforms.map((w) => (
-                <button
-                  key={w.id}
-                  type="button"
-                  onClick={() => update('sirenWaveform', w.id)}
-                  className={`min-h-[44px] rounded-xl px-3 py-2 text-xs font-semibold whitespace-nowrap ${
-                    config.sirenWaveform === w.id
-                      ? 'bg-red-600 text-white'
-                      : 'border border-zinc-800 bg-[#0B0D11] text-zinc-300 hover:bg-zinc-800'
-                  }`}
-                >
-                  {w.label}
-                </button>
-              ))}
+            <div>
+              <label htmlFor="vib-type" className="block text-xs font-medium text-zinc-300">
+                Type de vibration
+              </label>
+              <select
+                id="vib-type"
+                value={config.vibrationType}
+                onChange={(e) => update('vibrationType', e.target.value as VibrationType)}
+                disabled={!config.vibrationEnabled}
+                className={selectClass}
+              >
+                <option value="continuous">Continu</option>
+                <option value="pulse-fast">Pulsations rapides</option>
+                <option value="pulse-slow">Pulsations lentes</option>
+                <option value="sos">SOS (· · · — — — · · ·)</option>
+                <option value="double-beat">Double battement</option>
+              </select>
             </div>
           </div>
+        </section>
 
-          {/* Camera Torch */}
-          <div className="space-y-3 border-t border-zinc-800/80 pt-4">
-            <label className="flex min-h-[44px] cursor-pointer items-center justify-between text-sm font-medium text-zinc-200">
-              <span>Clignotement flash appareil photo</span>
-              <input
-                type="checkbox"
-                checked={config.torchEnabled}
-                onChange={(e) => update('torchEnabled', e.target.checked)}
-                className="h-5 w-5 accent-red-600"
-              />
-            </label>
+        {/* 4) FLASH APPAREIL PHOTO */}
+        <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6 space-y-4">
+          <h3 className="font-display text-lg font-bold" style={{ color: theme.hex }}>
+            4) Flash appareil photo
+          </h3>
 
-            {config.torchEnabled && (
-              <>
-                <label className="flex min-h-[44px] cursor-pointer items-center justify-between text-xs text-zinc-300">
-                  <span>Synchroniser sur la fréquence de l&apos;écran ({config.screenFlashHz} Hz)</span>
-                  <input
-                    type="checkbox"
-                    checked={config.syncTorchWithScreen}
-                    onChange={(e) => update('syncTorchWithScreen', e.target.checked)}
-                    className="h-4 w-4 accent-red-600"
-                  />
-                </label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label htmlFor="torch-enabled" className="block text-xs font-medium text-zinc-300">
+                Flash LED
+              </label>
+              <select
+                id="torch-enabled"
+                value={config.torchEnabled ? 'on' : 'off'}
+                onChange={(e) => update('torchEnabled', e.target.value === 'on')}
+                className={selectClass}
+              >
+                <option value="on">Activé</option>
+                <option value="off">Désactivé</option>
+              </select>
+            </div>
 
-                {!config.syncTorchWithScreen && (
-                  <div>
-                    <div className="flex justify-between text-xs text-zinc-300">
-                      <span>Fréquence flash caméra</span>
-                      <span className="font-mono tabular-nums font-bold text-red-400">
-                        {config.torchFlashHz} Hz
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0.5}
-                      max={15}
-                      step={0.5}
-                      value={config.torchFlashHz}
-                      onChange={(e) => update('torchFlashHz', Number(e.target.value))}
-                      className="mt-2 h-2 w-full cursor-pointer"
-                    />
-                  </div>
-                )}
-              </>
-            )}
+            <div>
+              <label htmlFor="torch-sync" className="block text-xs font-medium text-zinc-300">
+                Synchro avec écran
+              </label>
+              <select
+                id="torch-sync"
+                value={config.syncTorchWithScreen ? 'yes' : 'no'}
+                onChange={(e) => update('syncTorchWithScreen', e.target.value === 'yes')}
+                disabled={!config.torchEnabled}
+                className={selectClass}
+              >
+                <option value="yes">Oui ({config.screenFlashHz} Hz)</option>
+                <option value="no">Non (dédiée)</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="torch-hz" className="block text-xs font-medium text-zinc-300">
+                Fréquence flash
+              </label>
+              <select
+                id="torch-hz"
+                value={config.syncTorchWithScreen ? config.screenFlashHz : config.torchFlashHz}
+                onChange={(e) => update('torchFlashHz', Number(e.target.value))}
+                disabled={!config.torchEnabled || config.syncTorchWithScreen}
+                className={selectClass}
+              >
+                {TORCH_HZ_OPTIONS.map((hz) => (
+                  <option key={hz} value={hz}>
+                    {hz} Hz
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </section>
       </div>
 
-      {/* 3. Volumes & Silent Mode Override */}
+      {/* Simulation Volumes Initiaux */}
       <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="space-y-2">
-            <h3 className="font-display text-lg font-bold text-white">
-              Contournement silencieux &amp; restauration
-            </h3>
-            <p className="text-xs text-zinc-400">
-              Comportement appliqué lors du déclenchement et de l&apos;acquittement.
-            </p>
-
-            <label className="flex min-h-[44px] cursor-pointer items-center justify-between pt-2 text-sm text-zinc-200">
-              <span>Désactiver provisoirement les réglages de volume et tout mettre à 100%</span>
-              <input
-                type="checkbox"
-                checked={config.forceMaxVolume}
-                onChange={(e) => update('forceMaxVolume', e.target.checked)}
-                className="h-5 w-5 shrink-0 accent-red-600"
-              />
+        <h3 className="font-display text-base font-bold text-white">
+          Simulation des volumes initiaux du téléphone (test web)
+        </h3>
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-5">
+          <div>
+            <label htmlFor="sim-silent" className="block text-xs text-zinc-400">
+              Mode silencieux initial
             </label>
-
-            <label className="flex min-h-[44px] cursor-pointer items-center justify-between text-sm text-zinc-200">
-              <span>Forcer le fonctionnement même en mode silencieux / NPD</span>
-              <input
-                type="checkbox"
-                checked={config.bypassSilentMode}
-                onChange={(e) => update('bypassSilentMode', e.target.checked)}
-                className="h-5 w-5 shrink-0 accent-red-600"
-              />
-            </label>
-
-            <label className="flex min-h-[44px] cursor-pointer items-center justify-between text-sm text-zinc-200">
-              <span>Restaurer les volumes initiaux dès l&apos;acquittement</span>
-              <input
-                type="checkbox"
-                checked={config.restoreVolumeOnAck}
-                onChange={(e) => update('restoreVolumeOnAck', e.target.checked)}
-                className="h-5 w-5 shrink-0 accent-red-600"
-              />
-            </label>
+            <select
+              id="sim-silent"
+              value={initialVolumes.silentMode ? 'on' : 'off'}
+              onChange={(e) =>
+                onChangeInitialVolumes({
+                  ...initialVolumes,
+                  silentMode: e.target.value === 'on',
+                })
+              }
+              className={selectClass}
+            >
+              <option value="on">Silencieux activé</option>
+              <option value="off">Normal</option>
+            </select>
           </div>
 
-          <div className="space-y-3 rounded-xl border border-zinc-800/80 bg-[#0B0D11] p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-zinc-300">
-                Simulation de vos volumes initiaux avant alerte
-              </span>
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-300">
-                <input
-                  type="checkbox"
-                  checked={initialVolumes.silentMode}
-                  onChange={(e) =>
-                    onChangeInitialVolumes({ ...initialVolumes, silentMode: e.target.checked })
-                  }
-                  className="h-4 w-4 accent-red-600"
-                />
-                <span>Mode silencieux actif</span>
+          {(
+            [
+              ['alarm', 'Alarme'],
+              ['ring', 'Sonnerie'],
+              ['media', 'Média'],
+              ['notification', 'Notifications'],
+            ] as const
+          ).map(([key, label]) => (
+            <div key={key}>
+              <label htmlFor={`sim-${key}`} className="block text-xs text-zinc-400">
+                Volume {label}
               </label>
+              <select
+                id={`sim-${key}`}
+                value={initialVolumes[key]}
+                onChange={(e) =>
+                  onChangeInitialVolumes({
+                    ...initialVolumes,
+                    [key]: Number(e.target.value),
+                  })
+                }
+                className={selectClass}
+              >
+                {[0, 15, 25, 35, 50, 75, 100].map((v) => (
+                  <option key={v} value={v}>
+                    {v}%
+                  </option>
+                ))}
+              </select>
             </div>
-
-            {(
-              [
-                ['alarm', 'Alarme'],
-                ['ring', 'Sonnerie'],
-                ['media', 'Média'],
-                ['notification', 'Notifications'],
-              ] as const
-            ).map(([key, label]) => (
-              <div key={key} className="grid grid-cols-12 items-center gap-3 text-xs">
-                <span className="col-span-4 text-zinc-400">{label}</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={initialVolumes[key]}
-                  onChange={(e) =>
-                    onChangeInitialVolumes({
-                      ...initialVolumes,
-                      [key]: Number(e.target.value),
-                    })
-                  }
-                  className="col-span-6 h-1.5 cursor-pointer"
-                />
-                <span className="col-span-2 text-right font-mono tabular-nums text-zinc-200">
-                  {initialVolumes[key]}%
-                </span>
-              </div>
-            ))}
-          </div>
+          ))}
         </div>
       </section>
     </div>

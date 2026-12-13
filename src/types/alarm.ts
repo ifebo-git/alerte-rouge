@@ -1,50 +1,143 @@
-export type ScreenColorMode = 'red-white' | 'red-black' | 'white-black' | 'solid-red';
-export type SirenWaveform = 'sawtooth' | 'sine' | 'square';
-export type AlertTextSize = 'large' | 'xlarge' | 'fullscreen';
+export type AlarmId = 'rouge' | 'orange' | 'jaune' | 'magenta' | 'bleue';
+
+export type ScreenColorMode = 'color-white' | 'color-black' | 'solid-color';
+
+export type TextOrientation = '0' | '180' | '-90' | '90';
+export type TextFitMode = 'single-line' | 'multi-line';
+
+export type SirenWaveform =
+  | 'sawtooth-up'
+  | 'sawtooth-down'
+  | 'triangle'
+  | 'square'
+  | 'sine'
+  | 'random';
+
+export type VibrationType =
+  | 'continuous'
+  | 'pulse-fast'
+  | 'pulse-slow'
+  | 'sos'
+  | 'double-beat';
+
+export interface AlarmThemeMeta {
+  id: AlarmId;
+  label: string;
+  shortLabel: string;
+  hex: string;
+  hoverHex: string;
+  softBg: string;
+  borderHex: string;
+  textOnAccent: string;
+  defaultMessage: string;
+}
+
+export const ALARM_THEMES: Record<AlarmId, AlarmThemeMeta> = {
+  jaune: {
+    id: 'jaune',
+    label: 'Alarme Jaune',
+    shortLabel: 'Jaune',
+    hex: '#EAB308',
+    hoverHex: '#CA8A04',
+    softBg: 'rgba(234, 179, 8, 0.14)',
+    borderHex: 'rgba(234, 179, 8, 0.45)',
+    textOnAccent: '#0B0D11',
+    defaultMessage: 'Alerte Jaune',
+  },
+  orange: {
+    id: 'orange',
+    label: 'Alarme Orange',
+    shortLabel: 'Orange',
+    hex: '#EA580C',
+    hoverHex: '#C2410C',
+    softBg: 'rgba(234, 88, 12, 0.14)',
+    borderHex: 'rgba(234, 88, 12, 0.45)',
+    textOnAccent: '#FFFFFF',
+    defaultMessage: 'Alerte Orange',
+  },
+  rouge: {
+    id: 'rouge',
+    label: 'Alarme Rouge',
+    shortLabel: 'Rouge',
+    hex: '#DC2626',
+    hoverHex: '#B91C1C',
+    softBg: 'rgba(220, 38, 38, 0.14)',
+    borderHex: 'rgba(220, 38, 38, 0.45)',
+    textOnAccent: '#FFFFFF',
+    defaultMessage: 'Alerte',
+  },
+  magenta: {
+    id: 'magenta',
+    label: 'Alarme Magenta',
+    shortLabel: 'Magenta',
+    hex: '#C026D3',
+    hoverHex: '#A21CAF',
+    softBg: 'rgba(192, 38, 211, 0.14)',
+    borderHex: 'rgba(192, 38, 211, 0.45)',
+    textOnAccent: '#FFFFFF',
+    defaultMessage: 'Alerte Magenta',
+  },
+  bleue: {
+    id: 'bleue',
+    label: 'Alarme Bleue',
+    shortLabel: 'Bleue',
+    hex: '#2563EB',
+    hoverHex: '#1D4ED8',
+    softBg: 'rgba(37, 99, 235, 0.14)',
+    borderHex: 'rgba(37, 99, 235, 0.45)',
+    textOnAccent: '#FFFFFF',
+    defaultMessage: 'Alerte Bleue',
+  },
+};
+
+export const ALARM_ORDER: AlarmId[] = ['jaune', 'orange', 'rouge', 'magenta', 'bleue'];
 
 export interface AlarmConfig {
-  // Audio siren settings (800 - 7000 Hz)
+  // 1) Écran
+  screenFlashEnabled: boolean;
+  screenFlashHz: number;
+  screenColorMode: ScreenColorMode;
+  screenMaxBrightness: boolean;
+  showAlertText: boolean;
+  alertText: string;
+  textOrientation: TextOrientation;
+  textFitMode: TextFitMode;
+
+  // 2) Sirène (50 Hz - 7000 Hz, 0.4s - 10s, 6 formes)
   sirenEnabled: boolean;
   sirenMinHz: number;
   sirenMaxHz: number;
   sirenSweepDurationSec: number;
   sirenWaveform: SirenWaveform;
 
-  // Screen strobe settings
-  screenFlashEnabled: boolean;
-  screenColorMode: ScreenColorMode;
-  screenFlashHz: number;
-  screenMaxBrightness: boolean;
-
-  // Camera torch flash settings
-  torchEnabled: boolean;
-  torchFlashHz: number;
-  syncTorchWithScreen: boolean;
-
-  // On-screen "Alerte" text settings
-  showAlertText: boolean;
-  alertText: string;
-  alertTextSize: AlertTextSize;
-
-  // Volume & Silent/DND override settings
+  // Volumes
   forceMaxVolume: boolean;
   restoreVolumeOnAck: boolean;
   bypassSilentMode: boolean;
 
-  // Samsung Routines integration
-  autoTriggerOnRoutineLaunch: boolean;
+  // 3) Vibreur
+  vibrationEnabled: boolean;
+  vibrationType: VibrationType;
+
+  // 4) Flash appareil photo
+  torchEnabled: boolean;
+  torchFlashHz: number;
+  syncTorchWithScreen: boolean;
 }
 
+export type AlarmProfilesMap = Record<AlarmId, AlarmConfig>;
+
 export interface VolumeChannels {
-  alarm: number;       // 0-100
-  ring: number;        // 0-100
-  media: number;       // 0-100
-  notification: number;// 0-100
-  silentMode: boolean; // DND / Silencieux actif
+  alarm: number;
+  ring: number;
+  media: number;
+  notification: number;
+  silentMode: boolean;
 }
 
 export interface HardwareLiveState {
   isActive: boolean;
+  activeAlarmId: AlarmId;
   startedAt: number | null;
   currentSirenHz: number;
   screenPhase: boolean;
@@ -55,32 +148,45 @@ export interface HardwareLiveState {
   fullscreenActive: boolean;
 }
 
-export const DEFAULT_ALARM_CONFIG: AlarmConfig = {
-  sirenEnabled: true,
-  sirenMinHz: 800,
-  sirenMaxHz: 7000,
-  sirenSweepDurationSec: 1.4,
-  sirenWaveform: 'sawtooth',
+export function createDefaultAlarmConfig(id: AlarmId): AlarmConfig {
+  return {
+    screenFlashEnabled: true,
+    screenFlashHz: 6,
+    screenColorMode: 'color-white',
+    screenMaxBrightness: true,
+    showAlertText: true,
+    alertText: ALARM_THEMES[id].defaultMessage,
+    textOrientation: '0',
+    textFitMode: 'single-line',
 
-  screenFlashEnabled: true,
-  screenColorMode: 'red-white',
-  screenFlashHz: 6,
-  screenMaxBrightness: true,
+    sirenEnabled: true,
+    sirenMinHz: 800,
+    sirenMaxHz: 7000,
+    sirenSweepDurationSec: 1.4,
+    sirenWaveform: 'sawtooth-up',
 
-  torchEnabled: true,
-  torchFlashHz: 5,
-  syncTorchWithScreen: false,
+    forceMaxVolume: true,
+    restoreVolumeOnAck: true,
+    bypassSilentMode: true,
 
-  showAlertText: true,
-  alertText: 'Alerte',
-  alertTextSize: 'fullscreen',
+    vibrationEnabled: true,
+    vibrationType: 'pulse-fast',
 
-  forceMaxVolume: true,
-  restoreVolumeOnAck: true,
-  bypassSilentMode: true,
+    torchEnabled: true,
+    torchFlashHz: 5,
+    syncTorchWithScreen: false,
+  };
+}
 
-  autoTriggerOnRoutineLaunch: true,
-};
+export function createDefaultProfiles(): AlarmProfilesMap {
+  return {
+    jaune: createDefaultAlarmConfig('jaune'),
+    orange: createDefaultAlarmConfig('orange'),
+    rouge: createDefaultAlarmConfig('rouge'),
+    magenta: createDefaultAlarmConfig('magenta'),
+    bleue: createDefaultAlarmConfig('bleue'),
+  };
+}
 
 export const DEFAULT_INITIAL_VOLUMES: VolumeChannels = {
   alarm: 35,
@@ -89,3 +195,11 @@ export const DEFAULT_INITIAL_VOLUMES: VolumeChannels = {
   notification: 0,
   silentMode: true,
 };
+
+// Dropdown option lists
+export const SCREEN_HZ_OPTIONS = [0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20];
+export const TORCH_HZ_OPTIONS = [0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15];
+export const SIREN_FREQ_OPTIONS = [
+  50, 100, 150, 200, 300, 400, 500, 600, 800, 1000, 1200, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000,
+];
+export const SIREN_DURATION_OPTIONS = [0.4, 0.6, 0.8, 1.0, 1.4, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0];

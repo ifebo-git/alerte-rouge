@@ -1,68 +1,126 @@
 package com.alerte.urgence
 
 import android.content.Context
+import android.graphics.Color
+
+data class AlarmProfileTheme(
+    val id: String,
+    val label: String,
+    val shortLabel: String,
+    val colorHex: String,
+    val textOnColorHex: String,
+    val defaultMessage: String
+) {
+    val colorInt: Int get() = Color.parseColor(colorHex)
+    val textOnColorInt: Int get() = Color.parseColor(textOnColorHex)
+}
 
 data class AlarmSettings(
+    val alarmId: String = "rouge",
     val sirenEnabled: Boolean = true,
     val sirenMinHz: Int = 800,
     val sirenMaxHz: Int = 7000,
     val sirenSweepMs: Long = 1400L,
+    val sirenWaveform: String = "sawtooth-up",
     val screenFlashEnabled: Boolean = true,
-    val screenColorMode: String = "red-white",
+    val screenColorMode: String = "color-white",
     val screenFlashHz: Float = 6f,
     val screenMaxBrightness: Boolean = true,
+    val showAlertText: Boolean = true,
+    val alertText: String = "Alerte",
+    val textOrientation: String = "0",
+    val textFitMode: String = "single-line",
+    val vibrationEnabled: Boolean = true,
+    val vibrationType: String = "pulse-fast",
     val torchEnabled: Boolean = true,
     val syncTorchWithScreen: Boolean = false,
     val torchFlashHz: Float = 5f,
-    val showAlertText: Boolean = true,
-    val alertText: String = "Alerte",
     val forceMaxVolume: Boolean = true,
     val restoreVolumeOnAck: Boolean = true,
     val bypassSilentMode: Boolean = true
 ) {
     companion object {
-        private const val PREFS = "alerte_rouge_settings"
+        private const val PREFS = "alerte_rouge_profiles_v2"
 
-        fun load(context: Context): AlarmSettings {
+        val PROFILES = listOf(
+            AlarmProfileTheme("jaune", "Alarme Jaune", "Jaune", "#EAB308", "#0B0D11", "Alerte Jaune"),
+            AlarmProfileTheme("orange", "Alarme Orange", "Orange", "#EA580C", "#FFFFFF", "Alerte Orange"),
+            AlarmProfileTheme("rouge", "Alarme Rouge", "Rouge", "#DC2626", "#FFFFFF", "Alerte"),
+            AlarmProfileTheme("magenta", "Alarme Magenta", "Magenta", "#C026D3", "#FFFFFF", "Alerte Magenta"),
+            AlarmProfileTheme("bleue", "Alarme Bleue", "Bleue", "#2563EB", "#FFFFFF", "Alerte Bleue")
+        )
+
+        fun themeFor(alarmId: String?): AlarmProfileTheme {
+            return PROFILES.firstOrNull { it.id == alarmId } ?: PROFILES[2] // rouge par défaut
+        }
+
+        fun getSelectedAlarmId(context: Context): String {
+            val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            return themeFor(p.getString("selected_alarm_id", "rouge")).id
+        }
+
+        fun setSelectedAlarmId(context: Context, alarmId: String) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putString("selected_alarm_id", themeFor(alarmId).id)
+                .apply()
+        }
+
+        fun load(context: Context, alarmId: String): AlarmSettings {
+            val theme = themeFor(alarmId)
+            val prefix = "${theme.id}_"
             val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             return AlarmSettings(
-                sirenEnabled = p.getBoolean("sirenEnabled", true),
-                sirenMinHz = p.getInt("sirenMinHz", 800),
-                sirenMaxHz = p.getInt("sirenMaxHz", 7000),
-                sirenSweepMs = p.getLong("sirenSweepMs", 1400L),
-                screenFlashEnabled = p.getBoolean("screenFlashEnabled", true),
-                screenColorMode = p.getString("screenColorMode", "red-white") ?: "red-white",
-                screenFlashHz = p.getFloat("screenFlashHz", 6f),
-                screenMaxBrightness = p.getBoolean("screenMaxBrightness", true),
-                torchEnabled = p.getBoolean("torchEnabled", true),
-                syncTorchWithScreen = p.getBoolean("syncTorchWithScreen", false),
-                torchFlashHz = p.getFloat("torchFlashHz", 5f),
-                showAlertText = p.getBoolean("showAlertText", true),
-                alertText = p.getString("alertText", "Alerte") ?: "Alerte",
-                forceMaxVolume = p.getBoolean("forceMaxVolume", true),
-                restoreVolumeOnAck = p.getBoolean("restoreVolumeOnAck", true),
-                bypassSilentMode = p.getBoolean("bypassSilentMode", true)
+                alarmId = theme.id,
+                sirenEnabled = p.getBoolean("${prefix}sirenEnabled", true),
+                sirenMinHz = p.getInt("${prefix}sirenMinHz", 800),
+                sirenMaxHz = p.getInt("${prefix}sirenMaxHz", 7000),
+                sirenSweepMs = p.getLong("${prefix}sirenSweepMs", 1400L),
+                sirenWaveform = p.getString("${prefix}sirenWaveform", "sawtooth-up") ?: "sawtooth-up",
+                screenFlashEnabled = p.getBoolean("${prefix}screenFlashEnabled", true),
+                screenColorMode = p.getString("${prefix}screenColorMode", "color-white") ?: "color-white",
+                screenFlashHz = p.getFloat("${prefix}screenFlashHz", 6f),
+                screenMaxBrightness = p.getBoolean("${prefix}screenMaxBrightness", true),
+                showAlertText = p.getBoolean("${prefix}showAlertText", true),
+                alertText = p.getString("${prefix}alertText", theme.defaultMessage) ?: theme.defaultMessage,
+                textOrientation = p.getString("${prefix}textOrientation", "0") ?: "0",
+                textFitMode = p.getString("${prefix}textFitMode", "single-line") ?: "single-line",
+                vibrationEnabled = p.getBoolean("${prefix}vibrationEnabled", true),
+                vibrationType = p.getString("${prefix}vibrationType", "pulse-fast") ?: "pulse-fast",
+                torchEnabled = p.getBoolean("${prefix}torchEnabled", true),
+                syncTorchWithScreen = p.getBoolean("${prefix}syncTorchWithScreen", false),
+                torchFlashHz = p.getFloat("${prefix}torchFlashHz", 5f),
+                forceMaxVolume = p.getBoolean("${prefix}forceMaxVolume", true),
+                restoreVolumeOnAck = p.getBoolean("${prefix}restoreVolumeOnAck", true),
+                bypassSilentMode = p.getBoolean("${prefix}bypassSilentMode", true)
             )
         }
 
         fun save(context: Context, s: AlarmSettings) {
+            val theme = themeFor(s.alarmId)
+            val prefix = "${theme.id}_"
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putBoolean("sirenEnabled", s.sirenEnabled)
-                .putInt("sirenMinHz", s.sirenMinHz)
-                .putInt("sirenMaxHz", s.sirenMaxHz)
-                .putLong("sirenSweepMs", s.sirenSweepMs)
-                .putBoolean("screenFlashEnabled", s.screenFlashEnabled)
-                .putString("screenColorMode", s.screenColorMode)
-                .putFloat("screenFlashHz", s.screenFlashHz)
-                .putBoolean("screenMaxBrightness", s.screenMaxBrightness)
-                .putBoolean("torchEnabled", s.torchEnabled)
-                .putBoolean("syncTorchWithScreen", s.syncTorchWithScreen)
-                .putFloat("torchFlashHz", s.torchFlashHz)
-                .putBoolean("showAlertText", s.showAlertText)
-                .putString("alertText", s.alertText)
-                .putBoolean("forceMaxVolume", s.forceMaxVolume)
-                .putBoolean("restoreVolumeOnAck", s.restoreVolumeOnAck)
-                .putBoolean("bypassSilentMode", s.bypassSilentMode)
+                .putBoolean("${prefix}sirenEnabled", s.sirenEnabled)
+                .putInt("${prefix}sirenMinHz", s.sirenMinHz)
+                .putInt("${prefix}sirenMaxHz", s.sirenMaxHz)
+                .putLong("${prefix}sirenSweepMs", s.sirenSweepMs)
+                .putString("${prefix}sirenWaveform", s.sirenWaveform)
+                .putBoolean("${prefix}screenFlashEnabled", s.screenFlashEnabled)
+                .putString("${prefix}screenColorMode", s.screenColorMode)
+                .putFloat("${prefix}screenFlashHz", s.screenFlashHz)
+                .putBoolean("${prefix}screenMaxBrightness", s.screenMaxBrightness)
+                .putBoolean("${prefix}showAlertText", s.showAlertText)
+                .putString("${prefix}alertText", s.alertText)
+                .putString("${prefix}textOrientation", s.textOrientation)
+                .putString("${prefix}textFitMode", s.textFitMode)
+                .putBoolean("${prefix}vibrationEnabled", s.vibrationEnabled)
+                .putString("${prefix}vibrationType", s.vibrationType)
+                .putBoolean("${prefix}torchEnabled", s.torchEnabled)
+                .putBoolean("${prefix}syncTorchWithScreen", s.syncTorchWithScreen)
+                .putFloat("${prefix}torchFlashHz", s.torchFlashHz)
+                .putBoolean("${prefix}forceMaxVolume", s.forceMaxVolume)
+                .putBoolean("${prefix}restoreVolumeOnAck", s.restoreVolumeOnAck)
+                .putBoolean("${prefix}bypassSilentMode", s.bypassSilentMode)
                 .apply()
         }
     }

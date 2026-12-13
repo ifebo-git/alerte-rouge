@@ -7,30 +7,34 @@
     android:fitsSystemWindows="true"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="24dp">
+    android:padding="20dp">
 
-    <TextView
-        android:id="@+id/tvAlertHeadline"
+    <FrameLayout
+        android:id="@+id/alertTextFrame"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:autoSizeMaxTextSize="110sp"
-        android:autoSizeMinTextSize="42sp"
-        android:autoSizeTextType="uniform"
-        android:gravity="center"
-        android:text="ALERTE"
-        android:textAllCaps="true"
-        android:textColor="#FFFFFF"
-        android:textStyle="bold" />
+        android:layout_weight="1">
+
+        <TextView
+            android:id="@+id/tvAlertHeadline"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:text="ALERTE"
+            android:textAllCaps="true"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold" />
+    </FrameLayout>
 
     <Button
         android:id="@+id/btnAcknowledge"
         android:layout_width="match_parent"
-        android:layout_height="76dp"
+        android:layout_height="72dp"
         android:backgroundTint="#0B0D11"
         android:text="ACQUITTER L'ALARME"
         android:textColor="#FFFFFF"
-        android:textSize="20sp"
+        android:textSize="19sp"
         android:textStyle="bold" />
 
     <Button

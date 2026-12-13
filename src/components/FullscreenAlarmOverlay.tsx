@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Flashlight, Volume2 } from 'lucide-react';
-import { AlarmConfig, HardwareLiveState } from '../types/alarm';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { CheckCircle2, Flashlight, Smartphone, Volume2 } from 'lucide-react';
+import { ALARM_THEMES, AlarmConfig, HardwareLiveState } from '../types/alarm';
 
 interface FullscreenAlarmOverlayProps {
   config: AlarmConfig;
@@ -14,6 +14,9 @@ export const FullscreenAlarmOverlay: React.FC<FullscreenAlarmOverlayProps> = ({
   onAcknowledge,
 }) => {
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [fittedFontPx, setFittedFontPx] = useState(72);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const textRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!hardware.isActive || !hardware.startedAt) {
@@ -26,72 +29,121 @@ export const FullscreenAlarmOverlay: React.FC<FullscreenAlarmOverlayProps> = ({
     return () => clearInterval(id);
   }, [hardware.isActive, hardware.startedAt]);
 
+  const isSideways = config.textOrientation === '90' || config.textOrientation === '-90';
+
+  // Fit text dynamically without breaking words or overflowing container
+  useLayoutEffect(() => {
+    if (!hardware.isActive || !config.showAlertText) return;
+
+    const fit = () => {
+      const box = boxRef.current;
+      const textEl = textRef.current;
+      if (!box || !textEl) return;
+
+      const availW = Math.max(120, (isSideways ? box.clientHeight : box.clientWidth) - 24);
+      const availH = Math.max(80, (isSideways ? box.clientWidth : box.clientHeight) - 24);
+
+      textEl.style.width = config.textFitMode === 'single-line' ? 'auto' : `${availW}px`;
+
+      let low = 16;
+      let high = 180;
+      let best = 24;
+
+      while (low <= high) {
+        const mid = Math.floor((low + high) / 2);
+        textEl.style.fontSize = `${mid}px`;
+        const fitsW = textEl.scrollWidth <= availW;
+        const fitsH = textEl.scrollHeight <= availH;
+        if (fitsW && fitsH) {
+          best = mid;
+          low = mid + 1;
+        } else {
+          high = mid - 1;
+        }
+      }
+
+      setFittedFontPx(best);
+      textEl.style.fontSize = `${best}px`;
+    };
+
+    fit();
+    const ro = new ResizeObserver(fit);
+    if (boxRef.current) ro.observe(boxRef.current);
+    return () => ro.disconnect();
+  }, [
+    hardware.isActive,
+    config.showAlertText,
+    config.alertText,
+    config.textFitMode,
+    config.textOrientation,
+    isSideways,
+  ]);
+
   if (!hardware.isActive) return null;
 
+  const theme = ALARM_THEMES[hardware.activeAlarmId];
   const phase = hardware.screenPhase;
-  let bgClass = 'bg-red-600';
-  let textClass = 'text-white';
-  let ackBtnClass = 'bg-[#0B0D11] text-white border-2 border-white/80 hover:bg-zinc-900';
+
+  let bgStyle: string = theme.hex;
+  let fgStyle: string = theme.textOnAccent;
+  let ackBgStyle = '#0B0D11';
+  let ackFgStyle = '#FFFFFF';
+  let ackBorderStyle = '#FFFFFF';
 
   if (config.screenFlashEnabled) {
-    switch (config.screenColorMode) {
-      case 'red-white':
-        if (phase) {
-          bgClass = 'bg-red-600';
-          textClass = 'text-white';
-          ackBtnClass = 'bg-[#0B0D11] text-white border-2 border-white hover:bg-zinc-900';
-        } else {
-          bgClass = 'bg-white';
-          textClass = 'text-red-600';
-          ackBtnClass = 'bg-red-600 text-white border-2 border-[#0B0D11] hover:bg-red-700';
-        }
-        break;
-      case 'red-black':
-        bgClass = phase ? 'bg-red-600' : 'bg-black';
-        textClass = 'text-white';
-        ackBtnClass = 'bg-white text-[#0B0D11] border-2 border-white hover:bg-zinc-200';
-        break;
-      case 'white-black':
-        if (phase) {
-          bgClass = 'bg-white';
-          textClass = 'text-black';
-          ackBtnClass = 'bg-black text-white border-2 border-black';
-        } else {
-          bgClass = 'bg-black';
-          textClass = 'text-white';
-          ackBtnClass = 'bg-white text-black border-2 border-white';
-        }
-        break;
-      case 'solid-red':
-        bgClass = 'bg-red-600';
-        textClass = 'text-white';
-        break;
+    if (config.screenColorMode === 'color-white') {
+      if (phase) {
+        bgStyle = theme.hex;
+        fgStyle = theme.textOnAccent;
+        ackBgStyle = '#0B0D11';
+        ackFgStyle = '#FFFFFF';
+        ackBorderStyle = '#FFFFFF';
+      } else {
+        bgStyle = '#FFFFFF';
+        fgStyle = theme.id === 'jaune' ? '#0B0D11' : theme.hex;
+        ackBgStyle = theme.hex;
+        ackFgStyle = theme.textOnAccent;
+        ackBorderStyle = '#0B0D11';
+      }
+    } else if (config.screenColorMode === 'color-black') {
+      if (phase) {
+        bgStyle = theme.hex;
+        fgStyle = theme.textOnAccent;
+        ackBgStyle = '#0B0D11';
+        ackFgStyle = '#FFFFFF';
+        ackBorderStyle = '#FFFFFF';
+      } else {
+        bgStyle = '#000000';
+        fgStyle = '#FFFFFF';
+        ackBgStyle = theme.hex;
+        ackFgStyle = theme.textOnAccent;
+        ackBorderStyle = '#FFFFFF';
+      }
     }
   } else {
-    bgClass = 'bg-[#12151C]';
-    textClass = 'text-red-500';
+    bgStyle = '#12151C';
+    fgStyle = theme.hex;
   }
 
-  const sizeClass =
-    config.alertTextSize === 'fullscreen'
-      ? 'text-[clamp(3.75rem,17vw,10.5rem)]'
-      : config.alertTextSize === 'xlarge'
-        ? 'text-[clamp(3rem,12vw,7.5rem)]'
-        : 'text-[clamp(2.25rem,8vw,5rem)]';
+  const effectiveTorchHz = config.syncTorchWithScreen
+    ? config.screenFlashHz
+    : config.torchFlashHz;
 
   const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
   const secs = String(elapsedSec % 60).padStart(2, '0');
+  const rotationDeg = Number(config.textOrientation);
 
   return (
     <div
       role="alertdialog"
       aria-modal="true"
-      aria-label="Alarme active"
-      className={`fixed inset-0 z-50 flex flex-col justify-between p-6 sm:p-10 transition-none select-none ${bgClass}`}
+      aria-label={theme.label}
+      style={{ backgroundColor: bgStyle, color: fgStyle }}
+      className="fixed inset-0 z-50 flex flex-col justify-between p-5 sm:p-8 select-none"
     >
-      {/* Top live telemetry bar */}
-      <div className={`flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm font-mono tabular-nums font-bold ${textClass}`}>
-        <div className="flex items-center gap-3">
+      {/* Top live status bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 font-mono tabular-nums text-xs sm:text-sm font-bold">
+        <div className="flex items-center gap-2.5">
           <Volume2 className="h-5 w-5" />
           <span>
             {config.sirenEnabled
@@ -101,12 +153,17 @@ export const FullscreenAlarmOverlay: React.FC<FullscreenAlarmOverlayProps> = ({
         </div>
 
         <div className="flex items-center gap-4">
+          {config.vibrationEnabled && (
+            <span className="inline-flex items-center gap-1">
+              <Smartphone className="h-4 w-4" />
+              <span>VIB</span>
+            </span>
+          )}
           {config.torchEnabled && (
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1">
               <Flashlight className="h-4 w-4" />
               <span>
-                FLASH {hardware.torchPhase ? 'ON' : 'OFF'} ·{' '}
-                {config.syncTorchWithScreen ? config.screenFlashHz : config.torchFlashHz} Hz
+                {hardware.torchPhase ? 'ON' : 'OFF'} · {effectiveTorchHz} Hz
               </span>
             </span>
           )}
@@ -114,40 +171,52 @@ export const FullscreenAlarmOverlay: React.FC<FullscreenAlarmOverlayProps> = ({
         </div>
       </div>
 
-      {/* Center Giant "Alerte" text */}
-      <div className="flex flex-1 flex-col items-center justify-center text-center my-4">
+      {/* Center Adaptive Text Area */}
+      <div
+        ref={boxRef}
+        className="relative flex flex-1 items-center justify-center overflow-hidden my-3"
+      >
         {config.showAlertText ? (
-          <h1
-            className={`font-display font-extrabold uppercase leading-none tracking-tight ${sizeClass} ${textClass}`}
+          <div
+            ref={textRef}
+            style={{
+              fontSize: `${fittedFontPx}px`,
+              transform: `rotate(${rotationDeg}deg)`,
+              wordBreak: 'normal',
+              overflowWrap: 'normal',
+              hyphens: 'none',
+            }}
+            className={`font-display font-extrabold uppercase leading-[1.05] tracking-tight text-center ${
+              config.textFitMode === 'single-line' ? 'whitespace-nowrap' : 'whitespace-normal'
+            }`}
           >
-            {config.alertText || 'Alerte'}
-          </h1>
-        ) : (
-          <div className={`font-display text-3xl font-bold uppercase tracking-wider ${textClass}`}>
-            Alarme active
+            {config.alertText || theme.defaultMessage}
           </div>
-        )}
-
-        <p className={`mt-4 text-sm sm:text-base font-semibold opacity-90 ${textClass}`}>
-          {config.forceMaxVolume
-            ? 'Volumes forcés à 100% · Mode silencieux contourné'
-            : 'Alarme déclenchée'}
-          {config.restoreVolumeOnAck ? ' · Restauration auto à l’acquittement' : ''}
-        </p>
-
-        {hardware.torchError && config.torchEnabled && (
-          <p className={`mt-2 max-w-md text-xs opacity-80 ${textClass}`}>
-            {hardware.torchError}
-          </p>
+        ) : (
+          <div className="font-display text-3xl font-bold uppercase tracking-wider text-center">
+            {theme.label}
+          </div>
         )}
       </div>
 
       {/* Bottom Acknowledge CTA */}
-      <div className="mx-auto w-full max-w-xl pb-safe">
+      <div className="mx-auto w-full max-w-xl space-y-2 pb-safe">
+        <p className="text-center text-xs font-semibold opacity-90">
+          {theme.label}
+          {config.forceMaxVolume ? ' · Volumes 100%' : ''}
+          {config.bypassSilentMode ? ' · Mode silencieux contourné' : ''}
+          {config.restoreVolumeOnAck ? ' · Restauration auto' : ''}
+        </p>
+
         <button
           type="button"
           onClick={onAcknowledge}
-          className={`flex min-h-[68px] w-full items-center justify-center gap-3 rounded-2xl px-6 py-4 font-display text-xl sm:text-2xl font-extrabold uppercase tracking-wide shadow-2xl transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white ${ackBtnClass}`}
+          style={{
+            backgroundColor: ackBgStyle,
+            color: ackFgStyle,
+            borderColor: ackBorderStyle,
+          }}
+          className="flex min-h-[68px] w-full items-center justify-center gap-3 rounded-2xl border-2 px-6 py-4 font-display text-xl sm:text-2xl font-extrabold uppercase tracking-wide shadow-2xl transition-transform active:scale-[0.98]"
         >
           <CheckCircle2 className="h-7 w-7" />
           <span>Acquitter l&apos;alarme</span>

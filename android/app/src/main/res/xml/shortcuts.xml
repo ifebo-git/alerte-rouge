@@ -1,13 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
-        android:shortcutId="trigger_alarm"
+        android:shortcutId="trigger_bleue"
         android:enabled="true"
         android:icon="@drawable/ic_alarm_exclamation"
-        android:shortcutShortLabel="@string/shortcut_trigger_short"
-        android:shortcutLongLabel="@string/shortcut_trigger_long">
+        android:shortcutShortLabel="@string/shortcut_bleue_short"
+        android:shortcutLongLabel="@string/shortcut_bleue_long">
         <intent
-            android:action="com.alerte.urgence.ACTION_TRIGGER_ALARM"
+            android:action="android.intent.action.VIEW"
+            android:data="alerte-urgence://trigger?alarm=bleue"
+            android:targetPackage="com.alerte.urgence"
+            android:targetClass="com.alerte.urgence.RoutineTriggerActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="trigger_orange"
+        android:enabled="true"
+        android:icon="@drawable/ic_alarm_exclamation"
+        android:shortcutShortLabel="@string/shortcut_orange_short"
+        android:shortcutLongLabel="@string/shortcut_orange_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="alerte-urgence://trigger?alarm=orange"
+            android:targetPackage="com.alerte.urgence"
+            android:targetClass="com.alerte.urgence.RoutineTriggerActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="trigger_rouge"
+        android:enabled="true"
+        android:icon="@drawable/ic_alarm_exclamation"
+        android:shortcutShortLabel="@string/shortcut_rouge_short"
+        android:shortcutLongLabel="@string/shortcut_rouge_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="alerte-urgence://trigger?alarm=rouge"
+            android:targetPackage="com.alerte.urgence"
+            android:targetClass="com.alerte.urgence.RoutineTriggerActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="trigger_magenta"
+        android:enabled="true"
+        android:icon="@drawable/ic_alarm_exclamation"
+        android:shortcutShortLabel="@string/shortcut_magenta_short"
+        android:shortcutLongLabel="@string/shortcut_magenta_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="alerte-urgence://trigger?alarm=magenta"
+            android:targetPackage="com.alerte.urgence"
+            android:targetClass="com.alerte.urgence.RoutineTriggerActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="trigger_jaune"
+        android:enabled="true"
+        android:icon="@drawable/ic_alarm_exclamation"
+        android:shortcutShortLabel="@string/shortcut_jaune_short"
+        android:shortcutLongLabel="@string/shortcut_jaune_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="alerte-urgence://trigger?alarm=jaune"
             android:targetPackage="com.alerte.urgence"
             android:targetClass="com.alerte.urgence.RoutineTriggerActivity" />
     </shortcut>

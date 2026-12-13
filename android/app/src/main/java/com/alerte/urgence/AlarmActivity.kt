@@ -6,21 +6,29 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.Layout
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.TextViewCompat
 
 class AlarmActivity : AppCompatActivity() {
 
     private lateinit var settings: AlarmSettings
+    private lateinit var theme: AlarmProfileTheme
     private lateinit var volumeManager: VolumeOverrideManager
     private val sirenEngine = SirenAudioEngine()
     private lateinit var torchController: TorchStrobeController
+    private lateinit var vibrationController: VibrationController
 
     private lateinit var rootContainer: View
+    private lateinit var textFrame: FrameLayout
     private lateinit var alertTextView: TextView
     private lateinit var ackButton: Button
     private lateinit var settingsButton: Button
@@ -57,11 +65,16 @@ class AlarmActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_alarm)
 
-        settings = AlarmSettings.load(this)
+        val alarmId = intent?.getStringExtra(RoutineTriggerActivity.EXTRA_ALARM_ID)
+            ?: AlarmSettings.getSelectedAlarmId(this)
+        settings = AlarmSettings.load(this, alarmId)
+        theme = AlarmSettings.themeFor(alarmId)
         volumeManager = VolumeOverrideManager(this)
         torchController = TorchStrobeController(this)
+        vibrationController = VibrationController(this)
 
         rootContainer = findViewById(R.id.alarmRoot)
+        textFrame = findViewById(R.id.alertTextFrame)
         alertTextView = findViewById(R.id.tvAlertHeadline)
         ackButton = findViewById(R.id.btnAcknowledge)
         settingsButton = findViewById(R.id.btnOpenSettings)
@@ -78,8 +91,7 @@ class AlarmActivity : AppCompatActivity() {
             window.attributes = lp
         }
 
-        alertTextView.visibility = if (settings.showAlertText) View.VISIBLE else View.GONE
-        alertTextView.text = settings.alertText.uppercase()
+        configureAlertTextView()
 
         ackButton.setOnClickListener {
             acknowledgeAndClose(openSettingsAfter = false)
@@ -92,6 +104,54 @@ class AlarmActivity : AppCompatActivity() {
         startAlarmEngines()
     }
 
+    private fun configureAlertTextView() {
+        if (!settings.showAlertText) {
+            alertTextView.visibility = View.GONE
+            return
+        }
+
+        alertTextView.visibility = View.VISIBLE
+        alertTextView.text = settings.alertText.ifBlank { theme.defaultMessage }.uppercase()
+
+        if (settings.textFitMode == "single-line") {
+            alertTextView.isSingleLine = true
+            alertTextView.maxLines = 1
+            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                alertTextView,
+                14,
+                150,
+                2,
+                TypedValue.COMPLEX_UNIT_SP
+            )
+        } else {
+            alertTextView.isSingleLine = false
+            alertTextView.maxLines = 6
+            alertTextView.breakStrategy = Layout.BREAK_STRATEGY_SIMPLE
+            alertTextView.hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
+            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                alertTextView,
+                14,
+                120,
+                2,
+                TypedValue.COMPLEX_UNIT_SP
+            )
+        }
+
+        val rotDeg = settings.textOrientation.toFloatOrNull() ?: 0f
+        alertTextView.rotation = rotDeg
+
+        if (rotDeg == 90f || rotDeg == -90f) {
+            textFrame.post {
+                val w = textFrame.width
+                val h = textFrame.height
+                if (w > 0 && h > 0) {
+                    val lp = FrameLayout.LayoutParams(h, w, Gravity.CENTER)
+                    alertTextView.layoutParams = lp
+                }
+            }
+        }
+    }
+
     private fun startAlarmEngines() {
         volumeManager.saveAndMaximizeAll(
             bypassSilentMode = settings.bypassSilentMode,
@@ -102,8 +162,13 @@ class AlarmActivity : AppCompatActivity() {
             sirenEngine.start(
                 minHz = settings.sirenMinHz,
                 maxHz = settings.sirenMaxHz,
-                sweepDurationMs = settings.sirenSweepMs
+                sweepDurationMs = settings.sirenSweepMs,
+                waveform = settings.sirenWaveform
             )
+        }
+
+        if (settings.vibrationEnabled) {
+            vibrationController.start(settings.vibrationType)
         }
 
         if (settings.torchEnabled) {
@@ -111,7 +176,7 @@ class AlarmActivity : AppCompatActivity() {
             torchController.start(torchHz)
         }
 
-        if (settings.screenFlashEnabled && settings.screenColorMode != "solid-red") {
+        if (settings.screenFlashEnabled && settings.screenColorMode != "solid-color") {
             handler.post(flashRunnable)
         } else {
             applyScreenFrame(true)
@@ -119,34 +184,32 @@ class AlarmActivity : AppCompatActivity() {
     }
 
     private fun applyScreenFrame(phase: Boolean) {
+        val alarmColor = theme.colorInt
+        val onAlarmText = theme.textOnColorInt
+        val contrastColorOnWhite = if (theme.id == "jaune") Color.parseColor("#0B0D11") else alarmColor
+
         when (settings.screenColorMode) {
-            "red-white" -> {
+            "color-white" -> {
                 if (phase) {
-                    rootContainer.setBackgroundColor(Color.parseColor("#DC2626"))
-                    alertTextView.setTextColor(Color.WHITE)
+                    rootContainer.setBackgroundColor(alarmColor)
+                    alertTextView.setTextColor(onAlarmText)
                 } else {
                     rootContainer.setBackgroundColor(Color.WHITE)
-                    alertTextView.setTextColor(Color.parseColor("#DC2626"))
+                    alertTextView.setTextColor(contrastColorOnWhite)
                 }
             }
-            "red-black" -> {
-                rootContainer.setBackgroundColor(
-                    if (phase) Color.parseColor("#DC2626") else Color.BLACK
-                )
-                alertTextView.setTextColor(Color.WHITE)
-            }
-            "white-black" -> {
+            "color-black" -> {
                 if (phase) {
-                    rootContainer.setBackgroundColor(Color.WHITE)
-                    alertTextView.setTextColor(Color.BLACK)
+                    rootContainer.setBackgroundColor(alarmColor)
+                    alertTextView.setTextColor(onAlarmText)
                 } else {
                     rootContainer.setBackgroundColor(Color.BLACK)
                     alertTextView.setTextColor(Color.WHITE)
                 }
             }
             else -> {
-                rootContainer.setBackgroundColor(Color.parseColor("#DC2626"))
-                alertTextView.setTextColor(Color.WHITE)
+                rootContainer.setBackgroundColor(alarmColor)
+                alertTextView.setTextColor(onAlarmText)
             }
         }
     }
@@ -157,6 +220,7 @@ class AlarmActivity : AppCompatActivity() {
         handler.removeCallbacksAndMessages(null)
         sirenEngine.stop()
         torchController.stop()
+        vibrationController.stop()
 
         if (settings.restoreVolumeOnAck) {
             volumeManager.restoreInitialVolumes()
@@ -178,6 +242,7 @@ class AlarmActivity : AppCompatActivity() {
         handler.removeCallbacksAndMessages(null)
         sirenEngine.stop()
         torchController.stop()
+        vibrationController.stop()
         if (!isAcknowledged && settings.restoreVolumeOnAck) {
             volumeManager.restoreInitialVolumes()
         }

@@ -1,7 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Alerte Rouge</string>
+    <string name="shortcut_bleue_short">Déclencher alarme Bleue</string>
+    <string name="shortcut_bleue_long">Déclencher l\'alarme Bleue</string>
+    <string name="shortcut_orange_short">Déclencher alarme Orange</string>
+    <string name="shortcut_orange_long">Déclencher l\'alarme Orange</string>
+    <string name="shortcut_rouge_short">Déclencher alarme Rouge</string>
+    <string name="shortcut_rouge_long">Déclencher l\'alarme Rouge</string>
+    <string name="shortcut_magenta_short">Déclencher alarme Magenta</string>
+    <string name="shortcut_magenta_long">Déclencher l\'alarme Magenta</string>
+    <string name="shortcut_jaune_short">Déclencher alarme Jaune</string>
+    <string name="shortcut_jaune_long">Déclencher l\'alarme Jaune</string>
     <string name="shortcut_trigger_short">Déclencher alerte</string>
-    <string name="shortcut_trigger_long">Déclencher l\'alarme d\'urgence</string>
     <color name="ic_launcher_bg">#0B0D11</color>
 </resources>

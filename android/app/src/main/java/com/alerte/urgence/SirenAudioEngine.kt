@@ -9,16 +9,25 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.sin
+import kotlin.random.Random
 
 class SirenAudioEngine {
 
     private var job: Job? = null
     private var audioTrack: AudioTrack? = null
 
-    fun start(minHz: Int = 800, maxHz: Int = 7000, sweepDurationMs: Long = 1400L) {
+    fun start(
+        minHz: Int = 800,
+        maxHz: Int = 7000,
+        sweepDurationMs: Long = 1400L,
+        waveform: String = "sawtooth-up"
+    ) {
         stop()
 
+        val safeMin = minHz.coerceIn(50, 6950)
+        val safeMax = maxHz.coerceIn(safeMin + 50, 7000)
         val sampleRate = 44100
         val bufferSamples = 2048
         val minBufBytes = AudioTrack.getMinBufferSize(
@@ -36,7 +45,7 @@ class SirenAudioEngine {
             )
             .setAudioFormat(
                 AudioFormat.Builder()
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setEncoding(AudioAttributes.ENCODING_PCM_16BIT)
                     .setSampleRate(sampleRate)
                     .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                     .build()
@@ -52,19 +61,41 @@ class SirenAudioEngine {
             val pcm = ShortArray(bufferSamples)
             var phase = 0.0
             var sampleCounter = 0L
-            val sweepSamples = ((sweepDurationMs.coerceAtLeast(250L) / 1000.0) * sampleRate).toLong()
+            val sweepSamples = ((sweepDurationMs.coerceIn(400L, 10000L) / 1000.0) * sampleRate).toLong()
+            val randomStepSamples = (sweepSamples / 8L).coerceIn(2600L, 18000L)
+            var randomFreq = ((safeMin + safeMax) / 2).toDouble()
 
             while (isActive) {
                 for (i in pcm.indices) {
                     val cyclePos = (sampleCounter % sweepSamples).toDouble() / sweepSamples.toDouble()
-                    val triangle = if (cyclePos < 0.5) cyclePos * 2.0 else 2.0 - cyclePos * 2.0
-                    val freq = minHz + (maxHz - minHz) * triangle
+                    val freq = when (waveform) {
+                        "random" -> {
+                            if (sampleCounter % randomStepSamples == 0L) {
+                                randomFreq = safeMin + Random.nextDouble() * (safeMax - safeMin)
+                            }
+                            randomFreq
+                        }
+                        "sawtooth-up" -> safeMin + (safeMax - safeMin) * cyclePos
+                        "sawtooth-down" -> safeMax - (safeMax - safeMin) * cyclePos
+                        else -> {
+                            val tri = if (cyclePos < 0.5) cyclePos * 2.0 else 2.0 - cyclePos * 2.0
+                            safeMin + (safeMax - safeMin) * tri
+                        }
+                    }
 
                     phase += 2.0 * PI * freq / sampleRate
                     if (phase >= 2.0 * PI) phase -= 2.0 * PI
 
-                    val signal = (0.78 * sin(phase) + 0.22 * sin(phase * 2.0))
-                    pcm[i] = (signal * Short.MAX_VALUE).toInt()
+                    val signal = when (waveform) {
+                        "sawtooth-up" -> (phase / PI) - 1.0
+                        "sawtooth-down" -> 1.0 - (phase / PI)
+                        "triangle" -> 1.0 - 2.0 * abs(phase / PI - 1.0)
+                        "square" -> if (phase < PI) 0.85 else -0.85
+                        "random" -> (phase / PI) - 1.0
+                        else -> sin(phase) // sine
+                    }
+
+                    pcm[i] = (signal * Short.MAX_VALUE * 0.92).toInt()
                         .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
 
                     sampleCounter++
