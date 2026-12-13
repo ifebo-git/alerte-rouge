@@ -1,10 +1,10 @@
 package com.alerte.urgence
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
 
-class RoutineTriggerActivity : AppCompatActivity() {
+class RoutineTriggerActivity : Activity() {
 
     companion object {
         const val EXTRA_ALARM_ID = "extra_alarm_id"

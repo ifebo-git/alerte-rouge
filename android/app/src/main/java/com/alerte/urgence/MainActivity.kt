@@ -230,27 +230,27 @@ class MainActivity : AppCompatActivity() {
         selectedAlarmId = alarmId
         AlarmSettings.setSelectedAlarmId(this, alarmId)
         settings = AlarmSettings.load(this, alarmId)
-        val theme = AlarmSettings.themeFor(alarmId)
+        val profileTheme = AlarmSettings.themeFor(alarmId)
 
         // Update dynamic color-mode labels for this alarm color
         spScreenColorMode.adapter = makeAdapter(
-            listOf("${theme.shortLabel} / Blanc", "${theme.shortLabel} / Noir", "${theme.shortLabel} fixe")
+            listOf("${profileTheme.shortLabel} / Blanc", "${profileTheme.shortLabel} / Noir", "${profileTheme.shortLabel} fixe")
         )
 
         // Apply active theme color to title, section headers, and all buttons
-        tvAppTitle.text = theme.label
-        btnTrigger.text = "DÉCLENCHER ${theme.label.uppercase()}"
+        tvAppTitle.text = profileTheme.label
+        btnTrigger.text = "DÉCLENCHER ${profileTheme.label.uppercase()}"
 
-        val accentTint = ColorStateList.valueOf(theme.colorInt)
+        val accentTint = ColorStateList.valueOf(profileTheme.colorInt)
         btnTrigger.backgroundTintList = accentTint
-        btnTrigger.setTextColor(theme.textOnColorInt)
+        btnTrigger.setTextColor(profileTheme.textOnColorInt)
         btnGrantDnd.backgroundTintList = accentTint
-        btnGrantDnd.setTextColor(theme.textOnColorInt)
+        btnGrantDnd.setTextColor(profileTheme.textOnColorInt)
         btnToggleGuide.backgroundTintList = accentTint
-        btnToggleGuide.setTextColor(theme.textOnColorInt)
+        btnToggleGuide.setTextColor(profileTheme.textOnColorInt)
 
         listOf(tvSectionScreen, tvSectionSiren, tvSectionVibration, tvSectionFlash, tvSectionGuide, tvMerciPapout).forEach {
-            it.setTextColor(theme.colorInt)
+            it.setTextColor(profileTheme.colorInt)
         }
 
         profileButtons.forEach { (id, btn) ->
@@ -318,7 +318,7 @@ class MainActivity : AppCompatActivity() {
         val minHz = minList.getOrElse(spSirenMinHz.selectedItemPosition) { 800 }
         val maxHz = currentValidMaxValues.getOrElse(spSirenMaxHz.selectedItemPosition) { 7000 }
             .coerceAtLeast(minHz + 50)
-        val theme = AlarmSettings.themeFor(selectedAlarmId)
+        val profileTheme = AlarmSettings.themeFor(selectedAlarmId)
 
         settings = AlarmSettings(
             alarmId = selectedAlarmId,
@@ -327,7 +327,7 @@ class MainActivity : AppCompatActivity() {
             screenColorMode = colorModeKeys.getOrElse(spScreenColorMode.selectedItemPosition) { "color-white" },
             screenMaxBrightness = spMaxBrightness.selectedItemPosition == 0,
             showAlertText = spShowAlertText.selectedItemPosition == 0,
-            alertText = etAlertText.text.toString().ifBlank { theme.defaultMessage },
+            alertText = etAlertText.text.toString().ifBlank { profileTheme.defaultMessage },
             textOrientation = orientationKeys.getOrElse(spTextOrientation.selectedItemPosition) { "0" },
             textFitMode = fitModeKeys.getOrElse(spTextFitMode.selectedItemPosition) { "single-line" },
 

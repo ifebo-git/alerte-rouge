@@ -19,13 +19,19 @@ jobs:
 
       - name: Préparer Android SDK 35 et licences
         run: |
-          SDK_MANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_DIR"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          SDK_MANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -x "$SDK_MANAGER" ]; then
             SDK_MANAGER="$(command -v sdkmanager || true)"
           fi
-          if [ -n "$SDK_MANAGER" ]; then
-            yes | "$SDK_MANAGER" --licenses > /dev/null 2>&1 || true
-            "$SDK_MANAGER" "platforms;android-35" "build-tools;35.0.0" || true
+          if [ -x "$SDK_MANAGER" ]; then
+            yes | "$SDK_MANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
+            "$SDK_MANAGER" --sdk_root="$SDK_DIR" "platforms;android-35" "build-tools;35.0.0"
+          else
+            echo "sdkmanager introuvable dans $SDK_DIR"
+            exit 1
           fi
 
       - name: Configurer Gradle
@@ -35,7 +41,7 @@ jobs:
 
       - name: Compiler l'APK Debug
         working-directory: android
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: gradle assembleDebug --no-daemon --console=plain
 
       - name: Publier l'APK téléchargeable
         uses: actions/upload-artifact@v4

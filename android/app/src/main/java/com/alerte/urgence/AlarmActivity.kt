@@ -21,7 +21,7 @@ import androidx.core.widget.TextViewCompat
 class AlarmActivity : AppCompatActivity() {
 
     private lateinit var settings: AlarmSettings
-    private lateinit var theme: AlarmProfileTheme
+    private lateinit var profileTheme: AlarmProfileTheme
     private lateinit var volumeManager: VolumeOverrideManager
     private val sirenEngine = SirenAudioEngine()
     private lateinit var torchController: TorchStrobeController
@@ -68,7 +68,7 @@ class AlarmActivity : AppCompatActivity() {
         val alarmId = intent?.getStringExtra(RoutineTriggerActivity.EXTRA_ALARM_ID)
             ?: AlarmSettings.getSelectedAlarmId(this)
         settings = AlarmSettings.load(this, alarmId)
-        theme = AlarmSettings.themeFor(alarmId)
+        profileTheme = AlarmSettings.themeFor(alarmId)
         volumeManager = VolumeOverrideManager(this)
         torchController = TorchStrobeController(this)
         vibrationController = VibrationController(this)
@@ -111,7 +111,7 @@ class AlarmActivity : AppCompatActivity() {
         }
 
         alertTextView.visibility = View.VISIBLE
-        alertTextView.text = settings.alertText.ifBlank { theme.defaultMessage }.uppercase()
+        alertTextView.text = settings.alertText.ifBlank { profileTheme.defaultMessage }.uppercase()
 
         if (settings.textFitMode == "single-line") {
             alertTextView.isSingleLine = true
@@ -184,9 +184,9 @@ class AlarmActivity : AppCompatActivity() {
     }
 
     private fun applyScreenFrame(phase: Boolean) {
-        val alarmColor = theme.colorInt
-        val onAlarmText = theme.textOnColorInt
-        val contrastColorOnWhite = if (theme.id == "jaune") Color.parseColor("#0B0D11") else alarmColor
+        val alarmColor = profileTheme.colorInt
+        val onAlarmText = profileTheme.textOnColorInt
+        val contrastColorOnWhite = if (profileTheme.id == "jaune") Color.parseColor("#0B0D11") else alarmColor
 
         when (settings.screenColorMode) {
             "color-white" -> {
