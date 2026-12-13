@@ -1,507 +1,888 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/mainScroll"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#0B0D11"
     android:fitsSystemWindows="true">
 
-    <LinearLayout
+    <!-- ========================================================= -->
+    <!-- 1. AFFICHAGE PRINCIPAL                                     -->
+    <!-- ========================================================= -->
+    <ScrollView
+        android:id="@+id/screenHome"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="18dp">
+        android:layout_height="match_parent"
+        android:fillViewport="true">
 
-        <TextView
-            android:id="@+id/tvAppTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Alarme Rouge"
-            android:textColor="#FFFFFF"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Choisissez une couleur d'alarme pour afficher et régler sa page"
-            android:textColor="#94A3B8"
-            android:textSize="12sp" />
-
-        <!-- Sélecteur de profil d'alarme -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnProfileJaune"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_marginEnd="4dp"
-                android:layout_weight="1"
-                android:padding="0dp"
-                android:text="Jaune"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnProfileOrange"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_marginEnd="4dp"
-                android:layout_weight="1"
-                android:padding="0dp"
-                android:text="Orange"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnProfileRouge"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_marginEnd="4dp"
-                android:layout_weight="1"
-                android:padding="0dp"
-                android:text="Rouge"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnProfileMagenta"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_marginEnd="4dp"
-                android:layout_weight="1"
-                android:padding="0dp"
-                android:text="Magenta"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnProfileBleue"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_weight="1"
-                android:padding="0dp"
-                android:text="Bleue"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <Button
-            android:id="@+id/btnTriggerAlarm"
-            android:layout_width="match_parent"
-            android:layout_height="58dp"
-            android:layout_marginTop="14dp"
-            android:text="DÉCLENCHER L'ALARME"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/btnGrantDnd"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="8dp"
-            android:text="Autoriser Mode Silencieux / NPD"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/btnToggleGuide"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="8dp"
-            android:text="5) Comment utiliser l'alerte (Routines Samsung)"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <!-- 1) ÉCRAN -->
-        <TextView
-            android:id="@+id/tvSectionScreen"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:text="1) Écran"
-            android:textColor="#DC2626"
-            android:textSize="17sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Clignotement écran"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spScreenEnabled"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Fréquence alternance couleur"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spScreenHz"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Alternance couleur"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spScreenColorMode"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Luminosité maximale"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spMaxBrightness"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Affichage du message"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spShowAlertText"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Message affiché personnalisable"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <EditText
-            android:id="@+id/etAlertText"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821"
-            android:hint="Alerte"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:text="Alerte"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#64748B"
-            android:textSize="14sp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Orientation texte"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spTextOrientation"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Taille du texte"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spTextFitMode"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <!-- 2) SIRÈNE -->
-        <TextView
-            android:id="@+id/tvSectionSiren"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="2) Sirène (50 Hz – 7000 Hz)"
-            android:textColor="#DC2626"
-            android:textSize="17sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Sirène sonore"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spSirenEnabled"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Forme du signal sonore"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spSirenWaveform"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Fréquence basse (50 – 6500 Hz)"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spSirenMinHz"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Fréquence haute (&gt; basse, max 7000 Hz)"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spSirenMaxHz"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Durée de l'alternance (0.4s – 10s)"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spSirenDuration"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Volumes pendant l'alerte"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spForceMaxVolume"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Mode silencieux / Ne Pas Déranger"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spBypassSilent"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Restauration à l'acquittement"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spRestoreVolume"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <!-- 3) VIBREUR -->
-        <TextView
-            android:id="@+id/tvSectionVibration"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="3) Vibreur"
-            android:textColor="#DC2626"
-            android:textSize="17sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Activer le vibreur"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spVibrationEnabled"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Type de vibration"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spVibrationType"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <!-- 4) FLASH APPAREIL PHOTO -->
-        <TextView
-            android:id="@+id/tvSectionFlash"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="4) Flash appareil photo"
-            android:textColor="#DC2626"
-            android:textSize="17sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Activer le flash LED"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spTorchEnabled"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Fréquence synchronisée avec l'écran"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spSyncTorch"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Fréquence flash appareil photo"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spTorchHz"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="4dp"
-            android:background="#141821" />
-
-        <!-- 5) COMMENT UTILISER L'ALERTE -->
-        <LinearLayout
-            android:id="@+id/layoutGuide"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="28dp"
-            android:background="#141821"
+            android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="20dp">
+
+            <!-- Icône Alerte Rouge + Titre -->
+            <ImageView
+                android:id="@+id/ivAppLogo"
+                android:layout_width="80dp"
+                android:layout_height="80dp"
+                android:layout_marginTop="6dp"
+                android:contentDescription="Icône Alerte Rouge"
+                android:src="@drawable/ic_alarm_exclamation" />
 
             <TextView
-                android:id="@+id/tvSectionGuide"
+                android:id="@+id/tvAppTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="5) Comment utiliser l'alerte (Samsung Routines)"
-                android:textColor="#DC2626"
-                android:textSize="16sp"
+                android:layout_marginTop="10dp"
+                android:text="Alarme Rouge"
+                android:textColor="#FFFFFF"
+                android:textSize="26sp"
                 android:textStyle="bold" />
 
             <TextView
-                android:layout_width="match_parent"
+                android:id="@+id/tvActiveSubtitle"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:lineSpacingExtra="4dp"
-                android:text="1. Appuyez d'abord sur « Autoriser Mode Silencieux / NPD » ci-dessus.\n2. Réglez indépendamment chaque couleur (Jaune, Orange, Rouge, Magenta, Bleue).\n3. Ouvrez Paramètres Samsung &gt; Modes et routines &gt; Routines &gt; (+).\n4. Dans « Si », choisissez votre déclencheur (SMS reçu, appel, notification…).\n5. Dans « Alors », choisissez Applications &gt; Ouvrir une application ou exécuter une action d'application &gt; Alerte Rouge.\n6. Choisissez : Déclencher alarme Bleue, Orange, Rouge, Magenta ou Jaune (ou lien alerte-urgence://trigger?alarm=bleue)."
-                android:textColor="#E2E8F0"
+                android:layout_marginTop="4dp"
+                android:gravity="center"
+                android:text="Sélectionnez la couleur de l'alarme"
+                android:textColor="#94A3B8"
                 android:textSize="13sp" />
 
-            <TextView
-                android:id="@+id/tvMerciPapout"
+            <!-- 5 Boutons choix de la couleur de l'alerte -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:text="Merci Papout'"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/bg_panel_card"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Choix de la couleur de l'alerte"
+                    android:textColor="#CBD5E1"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnProfileJaune"
+                        android:layout_width="0dp"
+                        android:layout_height="50dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:padding="0dp"
+                        android:text="Jaune"
+                        android:textAllCaps="false"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp"
+                        app:strokeWidth="1.5dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnProfileOrange"
+                        android:layout_width="0dp"
+                        android:layout_height="50dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:padding="0dp"
+                        android:text="Orange"
+                        android:textAllCaps="false"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp"
+                        app:strokeWidth="1.5dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnProfileRouge"
+                        android:layout_width="0dp"
+                        android:layout_height="50dp"
+                        android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:padding="0dp"
+                        android:text="Rouge"
+                        android:textAllCaps="false"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp"
+                        app:strokeWidth="1.5dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnProfileMagenta"
+                        android:layout_width="0dp"
+                        android:layout_height="50dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:padding="0dp"
+                        android:text="Magenta"
+                        android:textAllCaps="false"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp"
+                        app:strokeWidth="1.5dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnProfileBleue"
+                        android:layout_width="0dp"
+                        android:layout_height="50dp"
+                        android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:padding="0dp"
+                        android:text="Bleue"
+                        android:textAllCaps="false"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp"
+                        app:strokeWidth="1.5dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 1 bouton Déclencher alarme -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTriggerAlarm"
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:layout_marginTop="20dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="DÉCLENCHER L'ALARME"
+                android:textAllCaps="false"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                app:cornerRadius="14dp" />
+
+            <!-- 1 bouton Paramètres alarme -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOpenSettingsScreen"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="12dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Paramètres alarme"
+                android:textAllCaps="false"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                app:cornerRadius="14dp"
+                app:strokeWidth="1.5dp" />
+
+            <!-- 1 bouton Comment utiliser alerte -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOpenGuideScreen"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="12dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Comment utiliser alerte"
+                android:textAllCaps="false"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                app:cornerRadius="14dp"
+                app:strokeWidth="1.5dp" />
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- ========================================================= -->
+    <!-- 2. AFFICHAGE SECONDAIRE (PARAMÈTRES DE L'ALARME CHOISIE)  -->
+    <!-- ========================================================= -->
+    <LinearLayout
+        android:id="@+id/screenSettings"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <!-- Barre supérieure avec Retour + Alarme sélectionnée + Tester -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#12151C"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="12dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBackFromSettings"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="← Retour"
+                android:textAllCaps="false"
+                android:textColor="#F8FAFC"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="#1E2430"
+                app:cornerRadius="10dp" />
+
+            <TextView
+                android:id="@+id/tvSettingsTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Alarme Rouge"
                 android:textColor="#FFFFFF"
-                android:textSize="16sp"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTestFromSettings"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="Tester"
+                android:textAllCaps="false"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:cornerRadius="10dp" />
+        </LinearLayout>
+
+        <!-- 4 Boutons : Écran, Sirène, Vibreur, Flash -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#0F1218"
+            android:orientation="vertical"
+            android:paddingStart="14dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTabScreen"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Écran"
+                    android:textAllCaps="false"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="12dp"
+                    app:strokeWidth="1.5dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTabSiren"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Sirène"
+                    android:textAllCaps="false"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="12dp"
+                    app:strokeWidth="1.5dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTabVibration"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Vibreur"
+                    android:textAllCaps="false"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="12dp"
+                    app:strokeWidth="1.5dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTabFlash"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Flash"
+                    android:textAllCaps="false"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="12dp"
+                    app:strokeWidth="1.5dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Contenu déroulant de la catégorie sélectionnée -->
+        <ScrollView
+            android:id="@+id/settingsScroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <!-- SOUS-ÉCRAN 1 : ÉCRAN -->
+                <LinearLayout
+                    android:id="@+id/panelScreen"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Clignotement écran"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spScreenEnabled"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Fréquence alternance couleur"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spScreenHz"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Alternance couleur"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spScreenColorMode"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Luminosité maximale"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spMaxBrightness"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Affichage du message"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spShowAlertText"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Message affiché personnalisable"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <EditText
+                        android:id="@+id/etAlertText"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_panel_card"
+                        android:hint="Alerte"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:singleLine="true"
+                        android:text="Alerte"
+                        android:textColor="#FFFFFF"
+                        android:textColorHint="#64748B"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Orientation texte"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spTextOrientation"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Taille du texte"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spTextFitMode"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+                </LinearLayout>
+
+                <!-- SOUS-ÉCRAN 2 : SIRÈNE -->
+                <LinearLayout
+                    android:id="@+id/panelSiren"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Sirène sonore"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spSirenEnabled"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Forme du signal sonore"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spSirenWaveform"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Fréquence basse (50 – 6500 Hz)"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spSirenMinHz"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Fréquence haute (&gt; basse, max 7000 Hz)"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spSirenMaxHz"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Durée de l'alternance (0.4s – 10s)"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spSirenDuration"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Volumes pendant l'alerte"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spForceMaxVolume"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Mode silencieux / Ne Pas Déranger"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spBypassSilent"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Restauration à l'acquittement"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spRestoreVolume"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnGrantDndSettings"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="18dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Autoriser Mode Silencieux / NPD"
+                        android:textAllCaps="false"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp" />
+                </LinearLayout>
+
+                <!-- SOUS-ÉCRAN 3 : VIBREUR -->
+                <LinearLayout
+                    android:id="@+id/panelVibration"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Activer le vibreur"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spVibrationEnabled"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Type de vibration"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spVibrationType"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+                </LinearLayout>
+
+                <!-- SOUS-ÉCRAN 4 : FLASH -->
+                <LinearLayout
+                    android:id="@+id/panelFlash"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Activer le flash LED"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spTorchEnabled"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Fréquence synchronisée avec l'écran"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spSyncTorch"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Fréquence flash appareil photo"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spTorchHz"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+                </LinearLayout>
+
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+
+    <!-- ========================================================= -->
+    <!-- 3. COMMENT UTILISER L'ALERTE (SAMSUNG ROUTINES)           -->
+    <!-- ========================================================= -->
+    <LinearLayout
+        android:id="@+id/screenGuide"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#12151C"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="12dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBackFromGuide"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="← Retour"
+                android:textAllCaps="false"
+                android:textColor="#F8FAFC"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="#1E2430"
+                app:cornerRadius="10dp" />
+
+            <TextView
+                android:id="@+id/tvGuideHeaderTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:text="Comment utiliser l'alerte"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_panel_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/tvMerciPapout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Merci Papout'"
+                        android:textColor="#FFFFFF"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnGrantDndGuide"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="14dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Autoriser Mode Silencieux / NPD"
+                    android:textAllCaps="false"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="12dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_panel_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/tvSectionGuide"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Activer via Samsung Modes et Routines"
+                        android:textColor="#DC2626"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:lineSpacingExtra="5dp"
+                        android:text="1. Appuyez sur « Autoriser Mode Silencieux / NPD » ci-dessus pour autoriser le son même en mode silencieux.\n\n2. Réglez chaque alarme (Jaune, Orange, Rouge, Magenta, Bleue) via le bouton « Paramètres alarme ».\n\n3. Sur votre Samsung, ouvrez Paramètres &gt; Modes et routines &gt; onglet Routines &gt; (+).\n\n4. Dans « Si », choisissez votre déclencheur (SMS reçu avec un mot clé, appel, notification, bouton latéral…).\n\n5. Dans « Alors », choisissez Applications &gt; Ouvrir une application ou exécuter une action d'application &gt; Alerte Rouge.\n\n6. Sélectionnez la commande voulue : Déclencher alarme Bleue, Orange, Rouge, Magenta ou Jaune (ou le lien alerte-urgence://trigger?alarm=bleue)."
+                        android:textColor="#E2E8F0"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+            </LinearLayout>
+        </ScrollView>
     </LinearLayout>
-</ScrollView>
+
+</FrameLayout>

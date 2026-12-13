@@ -11,6 +11,9 @@ import alarmActivityKt from '../../android/app/src/main/java/com/alerte/urgence/
 import routineTriggerActivityKt from '../../android/app/src/main/java/com/alerte/urgence/RoutineTriggerActivity.kt?raw';
 import mainActivityKt from '../../android/app/src/main/java/com/alerte/urgence/MainActivity.kt?raw';
 import icAlarmExclamationXml from '../../android/app/src/main/res/drawable/ic_alarm_exclamation.xml?raw';
+import icArrowDropDownXml from '../../android/app/src/main/res/drawable/ic_arrow_drop_down.xml?raw';
+import bgSpinnerDropdownXml from '../../android/app/src/main/res/drawable/bg_spinner_dropdown.xml?raw';
+import bgPanelCardXml from '../../android/app/src/main/res/drawable/bg_panel_card.xml?raw';
 import icLauncherXml from '../../android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml?raw';
 import icLauncherRoundXml from '../../android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml?raw';
 import activityAlarmXml from '../../android/app/src/main/res/layout/activity_alarm.xml?raw';
@@ -125,6 +128,24 @@ export function generateAndroidProjectFiles(config: AlarmConfig): AndroidSourceF
       language: 'xml',
       description: 'Logo vectoriel point d’exclamation alarme.',
       content: icAlarmExclamationXml,
+    },
+    {
+      path: 'app/src/main/res/drawable/ic_arrow_drop_down.xml',
+      language: 'xml',
+      description: 'Flèche bas des menus déroulants.',
+      content: icArrowDropDownXml,
+    },
+    {
+      path: 'app/src/main/res/drawable/bg_spinner_dropdown.xml',
+      language: 'xml',
+      description: 'Style bordé avec flèche pour tous les menus déroulants Spinner.',
+      content: bgSpinnerDropdownXml,
+    },
+    {
+      path: 'app/src/main/res/drawable/bg_panel_card.xml',
+      language: 'xml',
+      description: 'Fond de carte sombre arrondi.',
+      content: bgPanelCardXml,
     },
     {
       path: 'app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml',

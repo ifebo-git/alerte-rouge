@@ -14,19 +14,25 @@ import android.text.TextWatcher
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
-import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.google.android.material.button.MaterialButton
 
 class MainActivity : AppCompatActivity() {
 
+    private enum class ScreenPage { HOME, SETTINGS, GUIDE }
+    private enum class SettingsTab { SCREEN, SIREN, VIBRATION, FLASH }
+
+    private var currentPage: ScreenPage = ScreenPage.HOME
+    private var currentTab: SettingsTab = SettingsTab.SCREEN
     private var selectedAlarmId: String = "rouge"
     private lateinit var settings: AlarmSettings
     private var isHydrating = false
@@ -47,21 +53,42 @@ class MainActivity : AppCompatActivity() {
     private val waveformKeys = listOf("sawtooth-up", "sawtooth-down", "triangle", "square", "sine", "random")
     private val vibrationKeys = listOf("continuous", "pulse-fast", "pulse-slow", "sos", "double-beat")
 
-    private lateinit var mainScroll: ScrollView
-    private lateinit var tvAppTitle: TextView
-    private lateinit var btnTrigger: Button
-    private lateinit var btnGrantDnd: Button
-    private lateinit var btnToggleGuide: Button
-    private lateinit var layoutGuide: LinearLayout
-    private lateinit var profileButtons: Map<String, Button>
+    // Screens
+    private lateinit var screenHome: ScrollView
+    private lateinit var screenSettings: LinearLayout
+    private lateinit var screenGuide: LinearLayout
 
-    private lateinit var tvSectionScreen: TextView
-    private lateinit var tvSectionSiren: TextView
-    private lateinit var tvSectionVibration: TextView
-    private lateinit var tvSectionFlash: TextView
+    // Home views
+    private lateinit var tvAppTitle: TextView
+    private lateinit var tvActiveSubtitle: TextView
+    private lateinit var btnTrigger: MaterialButton
+    private lateinit var btnOpenSettingsScreen: MaterialButton
+    private lateinit var btnOpenGuideScreen: MaterialButton
+    private lateinit var profileButtons: Map<String, MaterialButton>
+
+    // Secondary settings header & tabs
+    private lateinit var btnBackFromSettings: MaterialButton
+    private lateinit var tvSettingsTitle: TextView
+    private lateinit var btnTestFromSettings: MaterialButton
+    private lateinit var btnTabScreen: MaterialButton
+    private lateinit var btnTabSiren: MaterialButton
+    private lateinit var btnTabVibration: MaterialButton
+    private lateinit var btnTabFlash: MaterialButton
+    private lateinit var settingsScroll: ScrollView
+
+    private lateinit var panelScreen: LinearLayout
+    private lateinit var panelSiren: LinearLayout
+    private lateinit var panelVibration: LinearLayout
+    private lateinit var panelFlash: LinearLayout
+
+    // Guide views
+    private lateinit var btnBackFromGuide: MaterialButton
+    private lateinit var btnGrantDndGuide: MaterialButton
+    private lateinit var btnGrantDndSettings: MaterialButton
     private lateinit var tvSectionGuide: TextView
     private lateinit var tvMerciPapout: TextView
 
+    // Dropdowns
     private lateinit var spScreenEnabled: Spinner
     private lateinit var spScreenHz: Spinner
     private lateinit var spScreenColorMode: Spinner
@@ -110,21 +137,37 @@ class MainActivity : AppCompatActivity() {
         setupStaticAdapters()
         loadProfileIntoUi(selectedAlarmId)
         attachListeners()
+        showPage(ScreenPage.HOME)
+        showSettingsTab(SettingsTab.SCREEN)
         ensureCameraPermission()
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (currentPage != ScreenPage.HOME) {
+                    showPage(ScreenPage.HOME)
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
     }
 
     override fun onResume() {
         super.onResume()
-        updateDndButtonLabel()
+        updateDndButtonLabels()
     }
 
     private fun bindViews() {
-        mainScroll = findViewById(R.id.mainScroll)
+        screenHome = findViewById(R.id.screenHome)
+        screenSettings = findViewById(R.id.screenSettings)
+        screenGuide = findViewById(R.id.screenGuide)
+
         tvAppTitle = findViewById(R.id.tvAppTitle)
+        tvActiveSubtitle = findViewById(R.id.tvActiveSubtitle)
         btnTrigger = findViewById(R.id.btnTriggerAlarm)
-        btnGrantDnd = findViewById(R.id.btnGrantDnd)
-        btnToggleGuide = findViewById(R.id.btnToggleGuide)
-        layoutGuide = findViewById(R.id.layoutGuide)
+        btnOpenSettingsScreen = findViewById(R.id.btnOpenSettingsScreen)
+        btnOpenGuideScreen = findViewById(R.id.btnOpenGuideScreen)
 
         profileButtons = mapOf(
             "jaune" to findViewById(R.id.btnProfileJaune),
@@ -134,10 +177,23 @@ class MainActivity : AppCompatActivity() {
             "bleue" to findViewById(R.id.btnProfileBleue)
         )
 
-        tvSectionScreen = findViewById(R.id.tvSectionScreen)
-        tvSectionSiren = findViewById(R.id.tvSectionSiren)
-        tvSectionVibration = findViewById(R.id.tvSectionVibration)
-        tvSectionFlash = findViewById(R.id.tvSectionFlash)
+        btnBackFromSettings = findViewById(R.id.btnBackFromSettings)
+        tvSettingsTitle = findViewById(R.id.tvSettingsTitle)
+        btnTestFromSettings = findViewById(R.id.btnTestFromSettings)
+        btnTabScreen = findViewById(R.id.btnTabScreen)
+        btnTabSiren = findViewById(R.id.btnTabSiren)
+        btnTabVibration = findViewById(R.id.btnTabVibration)
+        btnTabFlash = findViewById(R.id.btnTabFlash)
+        settingsScroll = findViewById(R.id.settingsScroll)
+
+        panelScreen = findViewById(R.id.panelScreen)
+        panelSiren = findViewById(R.id.panelSiren)
+        panelVibration = findViewById(R.id.panelVibration)
+        panelFlash = findViewById(R.id.panelFlash)
+
+        btnBackFromGuide = findViewById(R.id.btnBackFromGuide)
+        btnGrantDndGuide = findViewById(R.id.btnGrantDndGuide)
+        btnGrantDndSettings = findViewById(R.id.btnGrantDndSettings)
         tvSectionGuide = findViewById(R.id.tvSectionGuide)
         tvMerciPapout = findViewById(R.id.tvMerciPapout)
 
@@ -225,6 +281,44 @@ class MainActivity : AppCompatActivity() {
         spSirenMaxHz.setSelection(idx, false)
     }
 
+    private fun showPage(page: ScreenPage) {
+        currentPage = page
+        screenHome.visibility = if (page == ScreenPage.HOME) View.VISIBLE else View.GONE
+        screenSettings.visibility = if (page == ScreenPage.SETTINGS) View.VISIBLE else View.GONE
+        screenGuide.visibility = if (page == ScreenPage.GUIDE) View.VISIBLE else View.GONE
+    }
+
+    private fun showSettingsTab(tab: SettingsTab) {
+        currentTab = tab
+        panelScreen.visibility = if (tab == SettingsTab.SCREEN) View.VISIBLE else View.GONE
+        panelSiren.visibility = if (tab == SettingsTab.SIREN) View.VISIBLE else View.GONE
+        panelVibration.visibility = if (tab == SettingsTab.VIBRATION) View.VISIBLE else View.GONE
+        panelFlash.visibility = if (tab == SettingsTab.FLASH) View.VISIBLE else View.GONE
+        settingsScroll.scrollTo(0, 0)
+        applyTabStyles()
+    }
+
+    private fun applyTabStyles() {
+        val profileTheme = AlarmSettings.themeFor(selectedAlarmId)
+        val tabMap = mapOf(
+            SettingsTab.SCREEN to btnTabScreen,
+            SettingsTab.SIREN to btnTabSiren,
+            SettingsTab.VIBRATION to btnTabVibration,
+            SettingsTab.FLASH to btnTabFlash
+        )
+        tabMap.forEach { (tab, btn) ->
+            if (tab == currentTab) {
+                btn.backgroundTintList = ColorStateList.valueOf(profileTheme.colorInt)
+                btn.setTextColor(profileTheme.textOnColorInt)
+                btn.strokeColor = ColorStateList.valueOf(profileTheme.colorInt)
+            } else {
+                btn.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#141821"))
+                btn.setTextColor(profileTheme.colorInt)
+                btn.strokeColor = ColorStateList.valueOf(profileTheme.colorInt)
+            }
+        }
+    }
+
     private fun loadProfileIntoUi(alarmId: String) {
         isHydrating = true
         selectedAlarmId = alarmId
@@ -232,37 +326,59 @@ class MainActivity : AppCompatActivity() {
         settings = AlarmSettings.load(this, alarmId)
         val profileTheme = AlarmSettings.themeFor(alarmId)
 
-        // Update dynamic color-mode labels for this alarm color
         spScreenColorMode.adapter = makeAdapter(
-            listOf("${profileTheme.shortLabel} / Blanc", "${profileTheme.shortLabel} / Noir", "${profileTheme.shortLabel} fixe")
+            listOf(
+                "${profileTheme.shortLabel} / Blanc",
+                "${profileTheme.shortLabel} / Noir",
+                "${profileTheme.shortLabel} fixe"
+            )
         )
 
-        // Apply active theme color to title, section headers, and all buttons
+        // Titres et boutons aux couleurs de l'alarme sélectionnée
         tvAppTitle.text = profileTheme.label
-        btnTrigger.text = "DÉCLENCHER ${profileTheme.label.uppercase()}"
+        tvAppTitle.setTextColor(profileTheme.colorInt)
+        tvActiveSubtitle.text = "Profil actif : ${profileTheme.label}"
+        tvSettingsTitle.text = "Paramètres · ${profileTheme.shortLabel}"
+        tvSettingsTitle.setTextColor(profileTheme.colorInt)
 
+        btnTrigger.text = "DÉCLENCHER ${profileTheme.label.uppercase()}"
         val accentTint = ColorStateList.valueOf(profileTheme.colorInt)
         btnTrigger.backgroundTintList = accentTint
         btnTrigger.setTextColor(profileTheme.textOnColorInt)
-        btnGrantDnd.backgroundTintList = accentTint
-        btnGrantDnd.setTextColor(profileTheme.textOnColorInt)
-        btnToggleGuide.backgroundTintList = accentTint
-        btnToggleGuide.setTextColor(profileTheme.textOnColorInt)
 
-        listOf(tvSectionScreen, tvSectionSiren, tvSectionVibration, tvSectionFlash, tvSectionGuide, tvMerciPapout).forEach {
-            it.setTextColor(profileTheme.colorInt)
-        }
+        btnOpenSettingsScreen.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#141821"))
+        btnOpenSettingsScreen.setTextColor(profileTheme.colorInt)
+        btnOpenSettingsScreen.strokeColor = accentTint
+
+        btnOpenGuideScreen.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#141821"))
+        btnOpenGuideScreen.setTextColor(profileTheme.colorInt)
+        btnOpenGuideScreen.strokeColor = accentTint
+
+        btnTestFromSettings.backgroundTintList = accentTint
+        btnTestFromSettings.setTextColor(profileTheme.textOnColorInt)
+
+        btnGrantDndSettings.backgroundTintList = accentTint
+        btnGrantDndSettings.setTextColor(profileTheme.textOnColorInt)
+        btnGrantDndGuide.backgroundTintList = accentTint
+        btnGrantDndGuide.setTextColor(profileTheme.textOnColorInt)
+
+        tvSectionGuide.setTextColor(profileTheme.colorInt)
+        tvMerciPapout.setTextColor(profileTheme.colorInt)
 
         profileButtons.forEach { (id, btn) ->
             val itemTheme = AlarmSettings.themeFor(id)
             if (id == alarmId) {
                 btn.backgroundTintList = ColorStateList.valueOf(itemTheme.colorInt)
                 btn.setTextColor(itemTheme.textOnColorInt)
+                btn.strokeColor = ColorStateList.valueOf(itemTheme.colorInt)
             } else {
                 btn.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#181C26"))
                 btn.setTextColor(itemTheme.colorInt)
+                btn.strokeColor = ColorStateList.valueOf(itemTheme.colorInt)
             }
         }
+
+        applyTabStyles()
 
         // Hydrate dropdowns
         spScreenEnabled.setSelection(if (settings.screenFlashEnabled) 0 else 1, false)
@@ -295,7 +411,7 @@ class MainActivity : AppCompatActivity() {
         spTorchHz.setSelection(closestIndex(torchHzValues, settings.torchFlashHz), false)
         spTorchHz.isEnabled = !settings.syncTorchWithScreen
 
-        updateDndButtonLabel()
+        updateDndButtonLabels()
         isHydrating = false
     }
 
@@ -359,6 +475,24 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        btnOpenSettingsScreen.setOnClickListener {
+            showPage(ScreenPage.SETTINGS)
+        }
+        btnOpenGuideScreen.setOnClickListener {
+            showPage(ScreenPage.GUIDE)
+        }
+        btnBackFromSettings.setOnClickListener {
+            showPage(ScreenPage.HOME)
+        }
+        btnBackFromGuide.setOnClickListener {
+            showPage(ScreenPage.HOME)
+        }
+
+        btnTabScreen.setOnClickListener { showSettingsTab(SettingsTab.SCREEN) }
+        btnTabSiren.setOnClickListener { showSettingsTab(SettingsTab.SIREN) }
+        btnTabVibration.setOnClickListener { showSettingsTab(SettingsTab.VIBRATION) }
+        btnTabFlash.setOnClickListener { showSettingsTab(SettingsTab.FLASH) }
+
         val saveListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
                 if (!isHydrating) {
@@ -400,7 +534,7 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        btnGrantDnd.setOnClickListener {
+        val openDndSettings = View.OnClickListener {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             if (!nm.isNotificationPolicyAccessGranted) {
                 startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
@@ -408,14 +542,10 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, "Accès Ne Pas Déranger déjà autorisé.", Toast.LENGTH_SHORT).show()
             }
         }
+        btnGrantDndSettings.setOnClickListener(openDndSettings)
+        btnGrantDndGuide.setOnClickListener(openDndSettings)
 
-        btnToggleGuide.setOnClickListener {
-            mainScroll.post {
-                mainScroll.smoothScrollTo(0, layoutGuide.top)
-            }
-        }
-
-        btnTrigger.setOnClickListener {
+        val triggerCurrentAlarm = View.OnClickListener {
             saveFromUi()
             ensureCameraPermission()
             startActivity(
@@ -424,15 +554,19 @@ class MainActivity : AppCompatActivity() {
                 }
             )
         }
+        btnTrigger.setOnClickListener(triggerCurrentAlarm)
+        btnTestFromSettings.setOnClickListener(triggerCurrentAlarm)
     }
 
-    private fun updateDndButtonLabel() {
+    private fun updateDndButtonLabels() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        btnGrantDnd.text = if (nm.isNotificationPolicyAccessGranted) {
+        val text = if (nm.isNotificationPolicyAccessGranted) {
             "Mode Silencieux / NPD : Autorisé ✓"
         } else {
             "Autoriser Mode Silencieux / NPD"
         }
+        btnGrantDndSettings.text = text
+        btnGrantDndGuide.text = text
     }
 
     private fun ensureCameraPermission() {

@@ -3,12 +3,12 @@
     android:id="@android:id/text1"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="#141821"
+    android:background="#1A202E"
     android:ellipsize="end"
     android:gravity="center_vertical"
-    android:minHeight="48dp"
+    android:minHeight="50dp"
     android:paddingStart="16dp"
     android:paddingEnd="16dp"
     android:singleLine="true"
     android:textColor="#F8FAFC"
-    android:textSize="14sp" />
+    android:textSize="15sp" />

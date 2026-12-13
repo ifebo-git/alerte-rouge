@@ -1,5 +1,5 @@
-import React from 'react';
-import { Play, RotateCcw } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, Flashlight, Monitor, Play, RotateCcw, Smartphone, Volume2 } from 'lucide-react';
 import {
   ALARM_ORDER,
   ALARM_THEMES,
@@ -27,10 +27,13 @@ interface SettingsPanelProps {
   onChangeConfig: (next: AlarmConfig) => void;
   onChangeInitialVolumes: (next: VolumeChannels) => void;
   onTriggerAlarm: (id: AlarmId) => void;
+  onBack: () => void;
 }
 
+type CategoryTab = 'screen' | 'siren' | 'vibration' | 'flash';
+
 const selectClass =
-  'mt-1.5 min-h-[44px] w-full rounded-xl border border-zinc-700 bg-[#0B0D11] px-3.5 text-sm font-medium text-white focus:outline-none focus:ring-2';
+  'mt-1.5 min-h-[48px] w-full rounded-xl border border-zinc-700 bg-[#0B0D11] px-3.5 text-sm font-medium text-white focus:outline-none focus:ring-2';
 
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   selectedAlarmId,
@@ -40,7 +43,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   onChangeConfig,
   onChangeInitialVolumes,
   onTriggerAlarm,
+  onBack,
 }) => {
+  const [activeCategory, setActiveCategory] = useState<CategoryTab>('screen');
   const theme = ALARM_THEMES[selectedAlarmId];
 
   const update = <K extends keyof AlarmConfig>(key: K, value: AlarmConfig[K]) => {
@@ -62,38 +67,48 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
   const validMaxOptions = SIREN_FREQ_OPTIONS.filter((f) => f > config.sirenMinHz);
 
+  const categoryButtons: { id: CategoryTab; label: string; icon: React.ReactNode }[] = [
+    { id: 'screen', label: 'Écran', icon: <Monitor className="h-4 w-4" /> },
+    { id: 'siren', label: 'Sirène', icon: <Volume2 className="h-4 w-4" /> },
+    { id: 'vibration', label: 'Vibreur', icon: <Smartphone className="h-4 w-4" /> },
+    { id: 'flash', label: 'Flash', icon: <Flashlight className="h-4 w-4" /> },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* Header + Alarm Profile Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-800/90 bg-[#12151C] p-5">
-        <div className="min-w-0 flex-1">
-          <h2 className="font-display text-2xl font-bold text-white">
-            Paramètres — {theme.label}
-          </h2>
-          <p className="mt-1 text-sm text-zinc-400">
-            Modifiez un profil indépendamment : tous les boutons et réglages s&apos;adaptent à la couleur choisie.
-          </p>
+    <div className="space-y-5">
+      {/* Header secondaire : Retour + Alarme sélectionnée + Tester / Réinitialiser */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800/90 bg-[#12151C] p-4 sm:p-5">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-zinc-700 bg-[#0B0D11] px-3.5 text-sm font-bold text-white hover:bg-zinc-900 whitespace-nowrap shrink-0"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Retour</span>
+          </button>
+
+          <div className="min-w-0">
+            <h2 className="font-display text-xl sm:text-2xl font-bold truncate" style={{ color: theme.hex }}>
+              Paramètres · {theme.label}
+            </h2>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="min-w-[180px]">
-            <label htmlFor="alarm-profile-select" className="block text-[11px] font-semibold text-zinc-400">
-              Alarme à paramétrer
-            </label>
-            <select
-              id="alarm-profile-select"
-              value={selectedAlarmId}
-              onChange={(e) => onSelectAlarm(e.target.value as AlarmId)}
-              style={{ borderColor: theme.hex }}
-              className="mt-1 min-h-[44px] w-full rounded-xl border-2 bg-[#0B0D11] px-3 text-sm font-bold text-white focus:outline-none"
-            >
-              {ALARM_ORDER.map((id) => (
-                <option key={id} value={id}>
-                  {ALARM_THEMES[id].label}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            aria-label="Alarme à paramétrer"
+            value={selectedAlarmId}
+            onChange={(e) => onSelectAlarm(e.target.value as AlarmId)}
+            style={{ borderColor: theme.hex }}
+            className="min-h-[44px] rounded-xl border-2 bg-[#0B0D11] px-3 text-sm font-bold text-white focus:outline-none"
+          >
+            {ALARM_ORDER.map((id) => (
+              <option key={id} value={id}>
+                {ALARM_THEMES[id].label}
+              </option>
+            ))}
+          </select>
 
           <button
             type="button"
@@ -101,18 +116,18 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               onChangeConfig(createDefaultAlarmConfig(selectedAlarmId));
               onChangeInitialVolumes(DEFAULT_INITIAL_VOLUMES);
             }}
-            style={{ backgroundColor: theme.hex, color: theme.textOnAccent }}
-            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
+            style={{ borderColor: theme.hex, color: theme.hex }}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border bg-[#0B0D11] px-3.5 text-xs font-bold hover:bg-zinc-900 whitespace-nowrap shrink-0"
           >
             <RotateCcw className="h-4 w-4" />
-            <span>Réinitialiser {theme.shortLabel}</span>
+            <span>Réinitialiser</span>
           </button>
 
           <button
             type="button"
             onClick={() => onTriggerAlarm(selectedAlarmId)}
             style={{ backgroundColor: theme.hex, color: theme.textOnAccent }}
-            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 text-xs font-bold transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
           >
             <Play className="h-4 w-4 fill-current" />
             <span>Tester</span>
@@ -120,11 +135,34 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* 1) ÉCRAN */}
+      {/* 4 Boutons de catégorie : Écran, Sirène, Vibreur, Flash */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {categoryButtons.map((cat) => {
+          const active = activeCategory === cat.id;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setActiveCategory(cat.id)}
+              style={
+                active
+                  ? { backgroundColor: theme.hex, color: theme.textOnAccent, borderColor: theme.hex }
+                  : { backgroundColor: '#12151C', color: theme.hex, borderColor: theme.borderHex }
+              }
+              className="flex min-h-[50px] items-center justify-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-bold transition-transform active:scale-[0.98] whitespace-nowrap"
+            >
+              {cat.icon}
+              <span>{cat.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Sous-écran 1 : ÉCRAN */}
+      {activeCategory === 'screen' && (
         <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6 space-y-4">
           <h3 className="font-display text-lg font-bold" style={{ color: theme.hex }}>
-            1) Écran
+            Écran — {theme.label}
           </h3>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -217,7 +255,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 value={config.alertText}
                 onChange={(e) => update('alertText', e.target.value)}
                 placeholder={theme.defaultMessage}
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-zinc-700 bg-[#0B0D11] px-3.5 text-sm font-semibold text-white focus:outline-none"
+                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-zinc-700 bg-[#0B0D11] px-3.5 text-sm font-semibold text-white focus:outline-none"
               />
             </div>
 
@@ -254,153 +292,218 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             </div>
           </div>
         </section>
+      )}
 
-        {/* 2) SIRÈNE */}
+      {/* Sous-écran 2 : SIRÈNE */}
+      {activeCategory === 'siren' && (
+        <div className="space-y-5">
+          <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6 space-y-4">
+            <h3 className="font-display text-lg font-bold" style={{ color: theme.hex }}>
+              Sirène (50 Hz – 7000 Hz) — {theme.label}
+            </h3>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="siren-enabled" className="block text-xs font-medium text-zinc-300">
+                  Sirène sonore
+                </label>
+                <select
+                  id="siren-enabled"
+                  value={config.sirenEnabled ? 'on' : 'off'}
+                  onChange={(e) => update('sirenEnabled', e.target.value === 'on')}
+                  className={selectClass}
+                >
+                  <option value="on">Activée</option>
+                  <option value="off">Désactivée</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="siren-waveform" className="block text-xs font-medium text-zinc-300">
+                  Forme du signal sonore
+                </label>
+                <select
+                  id="siren-waveform"
+                  value={config.sirenWaveform}
+                  onChange={(e) => update('sirenWaveform', e.target.value as SirenWaveform)}
+                  className={selectClass}
+                >
+                  <option value="sawtooth-up">Dent de scie croissante</option>
+                  <option value="sawtooth-down">Dent de scie décroissante</option>
+                  <option value="triangle">Triangle</option>
+                  <option value="square">Carré</option>
+                  <option value="sine">Sinusoïdale</option>
+                  <option value="random">Aléatoire</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="siren-min-hz" className="block text-xs font-medium text-zinc-300">
+                  Fréquence basse (50–6500 Hz)
+                </label>
+                <select
+                  id="siren-min-hz"
+                  value={config.sirenMinHz}
+                  onChange={(e) => handleMinHzChange(Number(e.target.value))}
+                  className={selectClass}
+                >
+                  {SIREN_FREQ_OPTIONS.filter((f) => f < 7000).map((f) => (
+                    <option key={f} value={f}>
+                      {f} Hz
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="siren-max-hz" className="block text-xs font-medium text-zinc-300">
+                  Fréquence haute (&gt; {config.sirenMinHz} Hz, max 7000)
+                </label>
+                <select
+                  id="siren-max-hz"
+                  value={config.sirenMaxHz}
+                  onChange={(e) => update('sirenMaxHz', Number(e.target.value))}
+                  className={selectClass}
+                >
+                  {validMaxOptions.map((f) => (
+                    <option key={f} value={f}>
+                      {f} Hz
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="siren-duration" className="block text-xs font-medium text-zinc-300">
+                  Durée de l&apos;alternance (0.4s – 10s)
+                </label>
+                <select
+                  id="siren-duration"
+                  value={config.sirenSweepDurationSec}
+                  onChange={(e) => update('sirenSweepDurationSec', Number(e.target.value))}
+                  className={selectClass}
+                >
+                  {SIREN_DURATION_OPTIONS.map((sec) => (
+                    <option key={sec} value={sec}>
+                      {sec.toFixed(1)} s
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="force-max-vol" className="block text-xs font-medium text-zinc-300">
+                  Volumes pendant l&apos;alerte
+                </label>
+                <select
+                  id="force-max-vol"
+                  value={config.forceMaxVolume ? 'max' : 'keep'}
+                  onChange={(e) => update('forceMaxVolume', e.target.value === 'max')}
+                  className={selectClass}
+                >
+                  <option value="max">Tout forcer à 100% MAX</option>
+                  <option value="keep">Conserver volumes actuels</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="bypass-silent" className="block text-xs font-medium text-zinc-300">
+                  Mode silencieux / NPD
+                </label>
+                <select
+                  id="bypass-silent"
+                  value={config.bypassSilentMode ? 'force' : 'respect'}
+                  onChange={(e) => update('bypassSilentMode', e.target.value === 'force')}
+                  className={selectClass}
+                >
+                  <option value="force">Forcer même en silencieux</option>
+                  <option value="respect">Respecter le mode silencieux</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="restore-vol" className="block text-xs font-medium text-zinc-300">
+                  Restauration à l&apos;acquittement
+                </label>
+                <select
+                  id="restore-vol"
+                  value={config.restoreVolumeOnAck ? 'restore' : 'keep'}
+                  onChange={(e) => update('restoreVolumeOnAck', e.target.value === 'restore')}
+                  className={selectClass}
+                >
+                  <option value="restore">Restaurer les volumes initiaux</option>
+                  <option value="keep">Ne pas restaurer</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6">
+            <h3 className="font-display text-base font-bold text-white">
+              Simulation des volumes initiaux du téléphone (test web)
+            </h3>
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-5">
+              <div>
+                <label htmlFor="sim-silent" className="block text-xs text-zinc-400">
+                  Mode silencieux initial
+                </label>
+                <select
+                  id="sim-silent"
+                  value={initialVolumes.silentMode ? 'on' : 'off'}
+                  onChange={(e) =>
+                    onChangeInitialVolumes({
+                      ...initialVolumes,
+                      silentMode: e.target.value === 'on',
+                    })
+                  }
+                  className={selectClass}
+                >
+                  <option value="on">Silencieux activé</option>
+                  <option value="off">Normal</option>
+                </select>
+              </div>
+
+              {(
+                [
+                  ['alarm', 'Alarme'],
+                  ['ring', 'Sonnerie'],
+                  ['media', 'Média'],
+                  ['notification', 'Notifications'],
+                ] as const
+              ).map(([key, label]) => (
+                <div key={key}>
+                  <label htmlFor={`sim-${key}`} className="block text-xs text-zinc-400">
+                    Volume {label}
+                  </label>
+                  <select
+                    id={`sim-${key}`}
+                    value={initialVolumes[key]}
+                    onChange={(e) =>
+                      onChangeInitialVolumes({
+                        ...initialVolumes,
+                        [key]: Number(e.target.value),
+                      })
+                    }
+                    className={selectClass}
+                  >
+                    {[0, 15, 25, 35, 50, 75, 100].map((v) => (
+                      <option key={v} value={v}>
+                        {v}%
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* Sous-écran 3 : VIBREUR */}
+      {activeCategory === 'vibration' && (
         <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6 space-y-4">
           <h3 className="font-display text-lg font-bold" style={{ color: theme.hex }}>
-            2) Sirène (50 Hz – 7000 Hz)
-          </h3>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="siren-enabled" className="block text-xs font-medium text-zinc-300">
-                Sirène sonore
-              </label>
-              <select
-                id="siren-enabled"
-                value={config.sirenEnabled ? 'on' : 'off'}
-                onChange={(e) => update('sirenEnabled', e.target.value === 'on')}
-                className={selectClass}
-              >
-                <option value="on">Activée</option>
-                <option value="off">Désactivée</option>
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="siren-waveform" className="block text-xs font-medium text-zinc-300">
-                Forme du signal sonore
-              </label>
-              <select
-                id="siren-waveform"
-                value={config.sirenWaveform}
-                onChange={(e) => update('sirenWaveform', e.target.value as SirenWaveform)}
-                className={selectClass}
-              >
-                <option value="sawtooth-up">Dent de scie croissante</option>
-                <option value="sawtooth-down">Dent de scie décroissante</option>
-                <option value="triangle">Triangle</option>
-                <option value="square">Carré</option>
-                <option value="sine">Sinusoïdale</option>
-                <option value="random">Aléatoire</option>
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="siren-min-hz" className="block text-xs font-medium text-zinc-300">
-                Fréquence basse (50–6500 Hz)
-              </label>
-              <select
-                id="siren-min-hz"
-                value={config.sirenMinHz}
-                onChange={(e) => handleMinHzChange(Number(e.target.value))}
-                className={selectClass}
-              >
-                {SIREN_FREQ_OPTIONS.filter((f) => f < 7000).map((f) => (
-                  <option key={f} value={f}>
-                    {f} Hz
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="siren-max-hz" className="block text-xs font-medium text-zinc-300">
-                Fréquence haute (&gt; {config.sirenMinHz} Hz, max 7000)
-              </label>
-              <select
-                id="siren-max-hz"
-                value={config.sirenMaxHz}
-                onChange={(e) => update('sirenMaxHz', Number(e.target.value))}
-                className={selectClass}
-              >
-                {validMaxOptions.map((f) => (
-                  <option key={f} value={f}>
-                    {f} Hz
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="siren-duration" className="block text-xs font-medium text-zinc-300">
-                Durée de l&apos;alternance (0.4s – 10s)
-              </label>
-              <select
-                id="siren-duration"
-                value={config.sirenSweepDurationSec}
-                onChange={(e) => update('sirenSweepDurationSec', Number(e.target.value))}
-                className={selectClass}
-              >
-                {SIREN_DURATION_OPTIONS.map((sec) => (
-                  <option key={sec} value={sec}>
-                    {sec.toFixed(1)} s
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="force-max-vol" className="block text-xs font-medium text-zinc-300">
-                Volumes pendant l&apos;alerte
-              </label>
-              <select
-                id="force-max-vol"
-                value={config.forceMaxVolume ? 'max' : 'keep'}
-                onChange={(e) => update('forceMaxVolume', e.target.value === 'max')}
-                className={selectClass}
-              >
-                <option value="max">Tout forcer à 100% MAX</option>
-                <option value="keep">Conserver volumes actuels</option>
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="bypass-silent" className="block text-xs font-medium text-zinc-300">
-                Mode silencieux / NPD
-              </label>
-              <select
-                id="bypass-silent"
-                value={config.bypassSilentMode ? 'force' : 'respect'}
-                onChange={(e) => update('bypassSilentMode', e.target.value === 'force')}
-                className={selectClass}
-              >
-                <option value="force">Forcer même en silencieux</option>
-                <option value="respect">Respecter le mode silencieux</option>
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="restore-vol" className="block text-xs font-medium text-zinc-300">
-                Restauration à l&apos;acquittement
-              </label>
-              <select
-                id="restore-vol"
-                value={config.restoreVolumeOnAck ? 'restore' : 'keep'}
-                onChange={(e) => update('restoreVolumeOnAck', e.target.value === 'restore')}
-                className={selectClass}
-              >
-                <option value="restore">Restaurer les volumes initiaux</option>
-                <option value="keep">Ne pas restaurer</option>
-              </select>
-            </div>
-          </div>
-        </section>
-
-        {/* 3) VIBREUR */}
-        <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6 space-y-4">
-          <h3 className="font-display text-lg font-bold" style={{ color: theme.hex }}>
-            3) Vibreur
+            Vibreur — {theme.label}
           </h3>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -439,11 +542,13 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             </div>
           </div>
         </section>
+      )}
 
-        {/* 4) FLASH APPAREIL PHOTO */}
+      {/* Sous-écran 4 : FLASH APPAREIL PHOTO */}
+      {activeCategory === 'flash' && (
         <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6 space-y-4">
           <h3 className="font-display text-lg font-bold" style={{ color: theme.hex }}>
-            4) Flash appareil photo
+            Flash appareil photo — {theme.label}
           </h3>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -498,67 +603,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             </div>
           </div>
         </section>
-      </div>
-
-      {/* Simulation Volumes Initiaux */}
-      <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6">
-        <h3 className="font-display text-base font-bold text-white">
-          Simulation des volumes initiaux du téléphone (test web)
-        </h3>
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-5">
-          <div>
-            <label htmlFor="sim-silent" className="block text-xs text-zinc-400">
-              Mode silencieux initial
-            </label>
-            <select
-              id="sim-silent"
-              value={initialVolumes.silentMode ? 'on' : 'off'}
-              onChange={(e) =>
-                onChangeInitialVolumes({
-                  ...initialVolumes,
-                  silentMode: e.target.value === 'on',
-                })
-              }
-              className={selectClass}
-            >
-              <option value="on">Silencieux activé</option>
-              <option value="off">Normal</option>
-            </select>
-          </div>
-
-          {(
-            [
-              ['alarm', 'Alarme'],
-              ['ring', 'Sonnerie'],
-              ['media', 'Média'],
-              ['notification', 'Notifications'],
-            ] as const
-          ).map(([key, label]) => (
-            <div key={key}>
-              <label htmlFor={`sim-${key}`} className="block text-xs text-zinc-400">
-                Volume {label}
-              </label>
-              <select
-                id={`sim-${key}`}
-                value={initialVolumes[key]}
-                onChange={(e) =>
-                  onChangeInitialVolumes({
-                    ...initialVolumes,
-                    [key]: Number(e.target.value),
-                  })
-                }
-                className={selectClass}
-              >
-                {[0, 15, 25, 35, 50, 75, 100].map((v) => (
-                  <option key={v} value={v}>
-                    {v}%
-                  </option>
-                ))}
-              </select>
-            </div>
-          ))}
-        </div>
-      </section>
+      )}
     </div>
   );
 };

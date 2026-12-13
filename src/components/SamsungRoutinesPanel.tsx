@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
-import { Check, Copy, Heart, Play, Smartphone } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Heart, Play, Smartphone } from 'lucide-react';
 import { ALARM_ORDER, ALARM_THEMES, AlarmId } from '../types/alarm';
 
 interface SamsungRoutinesPanelProps {
   selectedAlarmId: AlarmId;
   onSimulateRoutineLaunch: (alarmId: AlarmId) => void;
+  onBack: () => void;
 }
 
 export const SamsungRoutinesPanel: React.FC<SamsungRoutinesPanelProps> = ({
   selectedAlarmId,
   onSimulateRoutineLaunch,
+  onBack,
 }) => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const theme = ALARM_THEMES[selectedAlarmId];
@@ -30,13 +32,23 @@ export const SamsungRoutinesPanel: React.FC<SamsungRoutinesPanelProps> = ({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="font-display text-2xl font-bold text-white">
-            5) Comment utiliser l&apos;alerte avec Samsung Routines
-          </h2>
-          <p className="mt-1 text-sm text-zinc-400">
-            Activez n&apos;importe quelle alarme (Bleue, Orange, Rouge, Magenta, Jaune) automatiquement sur votre Samsung.
-          </p>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-zinc-700 bg-[#12151C] px-3.5 text-sm font-bold text-white hover:bg-zinc-900 whitespace-nowrap shrink-0"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Retour</span>
+          </button>
+          <div>
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
+              Comment utiliser l&apos;alerte (Samsung Routines)
+            </h2>
+            <p className="mt-0.5 text-xs sm:text-sm text-zinc-400">
+              Activez n&apos;importe quelle alarme (Bleue, Orange, Rouge, Magenta, Jaune) automatiquement.
+            </p>
+          </div>
         </div>
 
         <button

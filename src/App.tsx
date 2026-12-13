@@ -377,6 +377,7 @@ export default function App() {
             onChangeConfig={handleUpdateSelectedConfig}
             onChangeInitialVolumes={setInitialVolumes}
             onTriggerAlarm={(id) => void triggerAlarm(id)}
+            onBack={() => setActiveTab('alarm')}
           />
         )}
 
@@ -384,6 +385,7 @@ export default function App() {
           <SamsungRoutinesPanel
             selectedAlarmId={selectedAlarmId}
             onSimulateRoutineLaunch={(id) => void triggerAlarm(id)}
+            onBack={() => setActiveTab('alarm')}
           />
         )}
 

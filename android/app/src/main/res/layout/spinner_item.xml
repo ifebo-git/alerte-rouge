@@ -5,9 +5,9 @@
     android:layout_height="wrap_content"
     android:ellipsize="end"
     android:gravity="center_vertical"
-    android:minHeight="44dp"
-    android:paddingStart="12dp"
-    android:paddingEnd="12dp"
+    android:minHeight="48dp"
+    android:paddingStart="14dp"
+    android:paddingEnd="40dp"
     android:singleLine="true"
     android:textColor="#F8FAFC"
-    android:textSize="14sp" />
+    android:textSize="15sp" />
