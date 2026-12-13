@@ -65,7 +65,7 @@ export function generateAndroidProjectFiles(config: AlarmConfig): AndroidSourceF
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
-            android:showOnLockScreen="true"
+            android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:theme="@style/Theme.AlerteRouge.Fullscreen" />
 
