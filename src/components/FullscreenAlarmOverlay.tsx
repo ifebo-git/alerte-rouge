@@ -131,6 +131,10 @@ export const FullscreenAlarmOverlay: React.FC<FullscreenAlarmOverlayProps> = ({
 
   const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
   const secs = String(elapsedSec % 60).padStart(2, '0');
+  const autoAckTotalSec = config.autoAckSeconds > 0 ? config.autoAckSeconds : 0;
+  const autoAckRemSec = autoAckTotalSec > 0 ? Math.max(0, autoAckTotalSec - elapsedSec) : 0;
+  const autoMins = String(Math.floor(autoAckRemSec / 60)).padStart(2, '0');
+  const autoSecs = String(autoAckRemSec % 60).padStart(2, '0');
   const rotationDeg = Number(config.textOrientation);
 
   return (
@@ -206,6 +210,7 @@ export const FullscreenAlarmOverlay: React.FC<FullscreenAlarmOverlayProps> = ({
           {config.forceMaxVolume ? ' · Volumes 100%' : ''}
           {config.bypassSilentMode ? ' · Mode silencieux contourné' : ''}
           {config.restoreVolumeOnAck ? ' · Restauration auto' : ''}
+          {autoAckTotalSec > 0 ? ` · Acquittement auto ${autoMins}:${autoSecs}` : ''}
         </p>
 
         <button
@@ -219,7 +224,10 @@ export const FullscreenAlarmOverlay: React.FC<FullscreenAlarmOverlayProps> = ({
           className="flex min-h-[68px] w-full items-center justify-center gap-3 rounded-2xl border-2 px-6 py-4 font-display text-xl sm:text-2xl font-extrabold uppercase tracking-wide shadow-2xl transition-transform active:scale-[0.98]"
         >
           <CheckCircle2 className="h-7 w-7" />
-          <span>Acquitter l&apos;alarme</span>
+          <span>
+            Acquitter l&apos;alarme
+            {autoAckTotalSec > 0 ? ` (${autoMins}:${autoSecs})` : ''}
+          </span>
         </button>
       </div>
     </div>

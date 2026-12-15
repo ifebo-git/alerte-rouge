@@ -9,6 +9,7 @@ export class SirenEngine {
   private startTime = 0;
   private lastRandomJump = 0;
   private randomTargetHz = 1000;
+  private lastSetHz = -1;
 
   private minHz = 800;
   private maxHz = 7000;
@@ -17,19 +18,6 @@ export class SirenEngine {
   private volume = 1.0;
 
   private onFrequencyUpdate?: (hz: number) => void;
-
-  private createInvertedSawtoothWave(ctx: AudioContext): PeriodicWave {
-    const harmonics = 32;
-    const real = new Float32Array(harmonics);
-    const imag = new Float32Array(harmonics);
-    real[0] = 0;
-    imag[0] = 0;
-    for (let n = 1; n < harmonics; n++) {
-      // Negative Fourier sine coefficients invert sawtooth polarity (falling ramp)
-      imag[n] = -(2 / (Math.PI * n)) * (n % 2 === 0 ? -1 : 1);
-    }
-    return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
-  }
 
   public start(
     options: {
@@ -47,7 +35,8 @@ export class SirenEngine {
     this.maxHz = Math.max(this.minHz + 50, Math.min(7000, options.maxHz));
     this.sweepSec = Math.max(0.4, Math.min(10, options.sweepDurationSec));
     this.waveform = options.waveform;
-    this.volume = options.volume ?? 1.0;
+    const rawVol = Math.max(0.05, Math.min(1.0, options.volume ?? 1.0));
+    this.volume = Math.pow(rawVol, 1.5);
     this.onFrequencyUpdate = onFrequencyUpdate;
 
     const AudioCtx =
@@ -61,44 +50,26 @@ export class SirenEngine {
     }
 
     this.gainNode = this.ctx.createGain();
-    this.gainNode.gain.setValueAtTime(0.001, this.ctx.currentTime);
-    this.gainNode.gain.exponentialRampToValueAtTime(
-      Math.max(0.05, Math.min(1.0, this.volume)),
-      this.ctx.currentTime + 0.04
+    this.gainNode.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+    this.gainNode.gain.linearRampToValueAtTime(
+      this.volume,
+      this.ctx.currentTime + 0.02
     );
 
-    const compressor = this.ctx.createDynamicsCompressor();
-    compressor.threshold.setValueAtTime(-4, this.ctx.currentTime);
-    compressor.knee.setValueAtTime(8, this.ctx.currentTime);
-    compressor.ratio.setValueAtTime(8, this.ctx.currentTime);
-
+    // Onde sinusoïdale pure pour une fréquence claire et nette sans saturation
     this.oscPrimary = this.ctx.createOscillator();
-    if (this.waveform === 'sawtooth-up') {
-      this.oscPrimary.type = 'sawtooth';
-    } else if (this.waveform === 'sawtooth-down') {
-      this.oscPrimary.setPeriodicWave(this.createInvertedSawtoothWave(this.ctx));
-    } else if (this.waveform === 'triangle') {
-      this.oscPrimary.type = 'triangle';
-    } else if (this.waveform === 'square') {
-      this.oscPrimary.type = 'square';
-    } else if (this.waveform === 'sine') {
-      this.oscPrimary.type = 'sine';
-    } else {
-      // Random waveform uses punchy square/sawtooth timbre
-      this.oscPrimary.type = 'sawtooth';
-    }
-
+    this.oscPrimary.type = 'sine';
     this.oscPrimary.frequency.setValueAtTime(this.minHz, this.ctx.currentTime);
-    this.oscPrimary.connect(this.gainNode);
-    this.gainNode.connect(compressor);
-    compressor.connect(this.ctx.destination);
 
+    this.oscPrimary.connect(this.gainNode);
+    this.gainNode.connect(this.ctx.destination);
     this.oscPrimary.start();
 
     this.running = true;
     this.startTime = performance.now();
     this.lastRandomJump = 0;
     this.randomTargetHz = Math.round((this.minHz + this.maxHz) / 2);
+    this.lastSetHz = -1;
 
     const tick = (now: number) => {
       if (!this.running || !this.ctx || !this.oscPrimary) return;
@@ -107,9 +78,11 @@ export class SirenEngine {
       const cyclePos = (elapsed % this.sweepSec) / this.sweepSec;
       let currentHz: number;
 
-      if (this.waveform === 'random') {
-        // Random frequency hops paced by sweep duration
-        const stepMs = Math.max(65, Math.min(450, (this.sweepSec * 1000) / 8));
+      if (this.waveform === 'square') {
+        // Signal carré : uniquement 2 tons nets (fréquence basse et fréquence haute)
+        currentHz = cyclePos < 0.5 ? this.minHz : this.maxHz;
+      } else if (this.waveform === 'random') {
+        const stepMs = Math.max(90, Math.min(800, (this.sweepSec * 1000) / 6));
         if (now - this.lastRandomJump >= stepMs) {
           this.lastRandomJump = now;
           this.randomTargetHz = Math.round(
@@ -118,18 +91,26 @@ export class SirenEngine {
         }
         currentHz = this.randomTargetHz;
       } else if (this.waveform === 'sawtooth-up') {
-        // Rising ramp sweep
         currentHz = Math.round(this.minHz + (this.maxHz - this.minHz) * cyclePos);
       } else if (this.waveform === 'sawtooth-down') {
-        // Falling ramp sweep
         currentHz = Math.round(this.maxHz - (this.maxHz - this.minHz) * cyclePos);
+      } else if (this.waveform === 'sine') {
+        const sineMod = 0.5 - 0.5 * Math.cos(Math.PI * 2 * cyclePos);
+        currentHz = Math.round(this.minHz + (this.maxHz - this.minHz) * sineMod);
       } else {
-        // Symmetric triangle sweep (low -> high -> low)
+        // Triangle : montée puis descente linéaire
         const triangle = cyclePos < 0.5 ? cyclePos * 2 : 2 - cyclePos * 2;
         currentHz = Math.round(this.minHz + (this.maxHz - this.minHz) * triangle);
       }
 
-      this.oscPrimary.frequency.setTargetAtTime(currentHz, this.ctx.currentTime, 0.012);
+      if (this.waveform === 'square' || this.waveform === 'random') {
+        if (currentHz !== this.lastSetHz) {
+          this.oscPrimary.frequency.setValueAtTime(currentHz, this.ctx.currentTime);
+          this.lastSetHz = currentHz;
+        }
+      } else {
+        this.oscPrimary.frequency.setTargetAtTime(currentHz, this.ctx.currentTime, 0.008);
+      }
 
       if (this.onFrequencyUpdate) {
         this.onFrequencyUpdate(currentHz);
@@ -150,7 +131,7 @@ export class SirenEngine {
 
     try {
       if (this.gainNode && this.ctx) {
-        this.gainNode.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.015);
+        this.gainNode.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.01);
       }
       this.oscPrimary?.stop();
       this.oscPrimary?.disconnect();

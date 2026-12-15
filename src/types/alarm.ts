@@ -109,6 +109,7 @@ export interface AlarmConfig {
   sirenMaxHz: number;
   sirenSweepDurationSec: number;
   sirenWaveform: SirenWaveform;
+  sirenVolume: number;
 
   // Volumes
   forceMaxVolume: boolean;
@@ -123,6 +124,9 @@ export interface AlarmConfig {
   torchEnabled: boolean;
   torchFlashHz: number;
   syncTorchWithScreen: boolean;
+
+  // Acquittement automatique (0 = manuel, sinon 10s à 300s)
+  autoAckSeconds: number;
 }
 
 export type AlarmProfilesMap = Record<AlarmId, AlarmConfig>;
@@ -164,6 +168,7 @@ export function createDefaultAlarmConfig(id: AlarmId): AlarmConfig {
     sirenMaxHz: 7000,
     sirenSweepDurationSec: 1.4,
     sirenWaveform: 'sawtooth-up',
+    sirenVolume: 100,
 
     forceMaxVolume: true,
     restoreVolumeOnAck: true,
@@ -175,6 +180,8 @@ export function createDefaultAlarmConfig(id: AlarmId): AlarmConfig {
     torchEnabled: true,
     torchFlashHz: 5,
     syncTorchWithScreen: false,
+
+    autoAckSeconds: 0,
   };
 }
 
@@ -203,3 +210,19 @@ export const SIREN_FREQ_OPTIONS = [
   50, 100, 150, 200, 300, 400, 500, 600, 800, 1000, 1200, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000,
 ];
 export const SIREN_DURATION_OPTIONS = [0.4, 0.6, 0.8, 1.0, 1.4, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0];
+export const SIREN_VOLUME_OPTIONS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+export const AUTO_ACK_OPTIONS: { value: number; label: string }[] = [
+  { value: 0, label: 'Désactivé (manuel)' },
+  { value: 10, label: '10 s' },
+  { value: 15, label: '15 s' },
+  { value: 20, label: '20 s' },
+  { value: 30, label: '30 s' },
+  { value: 45, label: '45 s' },
+  { value: 60, label: '1 min (60 s)' },
+  { value: 90, label: '1 min 30 s' },
+  { value: 120, label: '2 min' },
+  { value: 150, label: '2 min 30 s' },
+  { value: 180, label: '3 min' },
+  { value: 240, label: '4 min' },
+  { value: 300, label: '5 min (300 s)' },
+];

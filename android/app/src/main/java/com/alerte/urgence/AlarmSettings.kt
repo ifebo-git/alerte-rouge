@@ -22,6 +22,7 @@ data class AlarmSettings(
     val sirenMaxHz: Int = 7000,
     val sirenSweepMs: Long = 1400L,
     val sirenWaveform: String = "sawtooth-up",
+    val sirenVolume: Int = 100,
     val screenFlashEnabled: Boolean = true,
     val screenColorMode: String = "color-white",
     val screenFlashHz: Float = 6f,
@@ -37,7 +38,8 @@ data class AlarmSettings(
     val torchFlashHz: Float = 5f,
     val forceMaxVolume: Boolean = true,
     val restoreVolumeOnAck: Boolean = true,
-    val bypassSilentMode: Boolean = true
+    val bypassSilentMode: Boolean = true,
+    val autoAckSeconds: Int = 0
 ) {
     companion object {
         private const val PREFS = "alerte_rouge_profiles_v2"
@@ -77,6 +79,7 @@ data class AlarmSettings(
                 sirenMaxHz = p.getInt("${prefix}sirenMaxHz", 7000),
                 sirenSweepMs = p.getLong("${prefix}sirenSweepMs", 1400L),
                 sirenWaveform = p.getString("${prefix}sirenWaveform", "sawtooth-up") ?: "sawtooth-up",
+                sirenVolume = p.getInt("${prefix}sirenVolume", 100),
                 screenFlashEnabled = p.getBoolean("${prefix}screenFlashEnabled", true),
                 screenColorMode = p.getString("${prefix}screenColorMode", "color-white") ?: "color-white",
                 screenFlashHz = p.getFloat("${prefix}screenFlashHz", 6f),
@@ -92,7 +95,8 @@ data class AlarmSettings(
                 torchFlashHz = p.getFloat("${prefix}torchFlashHz", 5f),
                 forceMaxVolume = p.getBoolean("${prefix}forceMaxVolume", true),
                 restoreVolumeOnAck = p.getBoolean("${prefix}restoreVolumeOnAck", true),
-                bypassSilentMode = p.getBoolean("${prefix}bypassSilentMode", true)
+                bypassSilentMode = p.getBoolean("${prefix}bypassSilentMode", true),
+                autoAckSeconds = p.getInt("${prefix}autoAckSeconds", 0)
             )
         }
 
@@ -105,6 +109,7 @@ data class AlarmSettings(
                 .putInt("${prefix}sirenMaxHz", s.sirenMaxHz)
                 .putLong("${prefix}sirenSweepMs", s.sirenSweepMs)
                 .putString("${prefix}sirenWaveform", s.sirenWaveform)
+                .putInt("${prefix}sirenVolume", s.sirenVolume)
                 .putBoolean("${prefix}screenFlashEnabled", s.screenFlashEnabled)
                 .putString("${prefix}screenColorMode", s.screenColorMode)
                 .putFloat("${prefix}screenFlashHz", s.screenFlashHz)
@@ -121,6 +126,7 @@ data class AlarmSettings(
                 .putBoolean("${prefix}forceMaxVolume", s.forceMaxVolume)
                 .putBoolean("${prefix}restoreVolumeOnAck", s.restoreVolumeOnAck)
                 .putBoolean("${prefix}bypassSilentMode", s.bypassSilentMode)
+                .putInt("${prefix}autoAckSeconds", s.autoAckSeconds)
                 .apply()
         }
     }

@@ -46,6 +46,23 @@ class MainActivity : AppCompatActivity() {
     private val sirenDurationMsValues = listOf(
         400L, 600L, 800L, 1000L, 1400L, 2000L, 3000L, 4000L, 5000L, 6000L, 8000L, 10000L
     )
+    private val sirenVolumeValues = listOf(10, 20, 30, 40, 50, 60, 70, 80, 90, 100)
+    private val autoAckSecondsValues = listOf(0, 10, 15, 20, 30, 45, 60, 90, 120, 150, 180, 240, 300)
+    private val autoAckLabels = listOf(
+        "Désactivé (manuel)",
+        "10 s",
+        "15 s",
+        "20 s",
+        "30 s",
+        "45 s",
+        "1 min (60 s)",
+        "1 min 30 s",
+        "2 min",
+        "2 min 30 s",
+        "3 min",
+        "4 min",
+        "5 min (300 s)"
+    )
 
     private val colorModeKeys = listOf("color-white", "color-black", "solid-color")
     private val orientationKeys = listOf("0", "180", "-90", "90")
@@ -89,6 +106,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvMerciPapout: TextView
 
     // Dropdowns
+    private lateinit var spAutoAckSeconds: Spinner
     private lateinit var spScreenEnabled: Spinner
     private lateinit var spScreenHz: Spinner
     private lateinit var spScreenColorMode: Spinner
@@ -103,6 +121,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var spSirenMinHz: Spinner
     private lateinit var spSirenMaxHz: Spinner
     private lateinit var spSirenDuration: Spinner
+    private lateinit var spSirenVolume: Spinner
     private lateinit var spForceMaxVolume: Spinner
     private lateinit var spBypassSilent: Spinner
     private lateinit var spRestoreVolume: Spinner
@@ -197,6 +216,7 @@ class MainActivity : AppCompatActivity() {
         tvSectionGuide = findViewById(R.id.tvSectionGuide)
         tvMerciPapout = findViewById(R.id.tvMerciPapout)
 
+        spAutoAckSeconds = findViewById(R.id.spAutoAckSeconds)
         spScreenEnabled = findViewById(R.id.spScreenEnabled)
         spScreenHz = findViewById(R.id.spScreenHz)
         spScreenColorMode = findViewById(R.id.spScreenColorMode)
@@ -211,6 +231,7 @@ class MainActivity : AppCompatActivity() {
         spSirenMinHz = findViewById(R.id.spSirenMinHz)
         spSirenMaxHz = findViewById(R.id.spSirenMaxHz)
         spSirenDuration = findViewById(R.id.spSirenDuration)
+        spSirenVolume = findViewById(R.id.spSirenVolume)
         spForceMaxVolume = findViewById(R.id.spForceMaxVolume)
         spBypassSilent = findViewById(R.id.spBypassSilent)
         spRestoreVolume = findViewById(R.id.spRestoreVolume)
@@ -233,6 +254,7 @@ class MainActivity : AppCompatActivity() {
         val onOff = listOf("Activé", "Désactivé")
         val yesNo = listOf("Oui", "Non")
 
+        spAutoAckSeconds.adapter = makeAdapter(autoAckLabels)
         spScreenEnabled.adapter = makeAdapter(onOff)
         spScreenHz.adapter = makeAdapter(screenHzValues.map { "${it.toString().removeSuffix(".0")} Hz" })
         spMaxBrightness.adapter = makeAdapter(listOf("Activée (100% + écran allumé)", "Normale"))
@@ -257,6 +279,7 @@ class MainActivity : AppCompatActivity() {
         )
         spSirenMinHz.adapter = makeAdapter(sirenFreqValues.filter { it < 7000 }.map { "$it Hz" })
         spSirenDuration.adapter = makeAdapter(sirenDurationMsValues.map { "${it / 1000.0} s" })
+        spSirenVolume.adapter = makeAdapter(sirenVolumeValues.map { "$it %" })
         spForceMaxVolume.adapter = makeAdapter(listOf("Tout forcer à 100% MAX", "Conserver volumes"))
         spBypassSilent.adapter = makeAdapter(listOf("Forcer même en silencieux", "Respecter silencieux"))
         spRestoreVolume.adapter = makeAdapter(listOf("Restaurer volumes initiaux", "Ne pas restaurer"))
@@ -381,6 +404,8 @@ class MainActivity : AppCompatActivity() {
         applyTabStyles()
 
         // Hydrate dropdowns
+        val autoAckIdx = autoAckSecondsValues.indexOf(settings.autoAckSeconds).coerceAtLeast(0)
+        spAutoAckSeconds.setSelection(autoAckIdx, false)
         spScreenEnabled.setSelection(if (settings.screenFlashEnabled) 0 else 1, false)
         spScreenHz.setSelection(closestIndex(screenHzValues, settings.screenFlashHz), false)
         spScreenColorMode.setSelection(colorModeKeys.indexOf(settings.screenColorMode).coerceAtLeast(0), false)
@@ -399,6 +424,10 @@ class MainActivity : AppCompatActivity() {
 
         val durIdx = sirenDurationMsValues.indexOfFirst { it >= settings.sirenSweepMs }.coerceAtLeast(0)
         spSirenDuration.setSelection(durIdx, false)
+        val volIdx = sirenVolumeValues.indexOfFirst { it >= settings.sirenVolume }.let {
+            if (it >= 0) it else sirenVolumeValues.lastIndex
+        }
+        spSirenVolume.setSelection(volIdx, false)
         spForceMaxVolume.setSelection(if (settings.forceMaxVolume) 0 else 1, false)
         spBypassSilent.setSelection(if (settings.bypassSilentMode) 0 else 1, false)
         spRestoreVolume.setSelection(if (settings.restoreVolumeOnAck) 0 else 1, false)
@@ -452,6 +481,7 @@ class MainActivity : AppCompatActivity() {
             sirenMinHz = minHz,
             sirenMaxHz = maxHz,
             sirenSweepMs = sirenDurationMsValues.getOrElse(spSirenDuration.selectedItemPosition) { 1400L },
+            sirenVolume = sirenVolumeValues.getOrElse(spSirenVolume.selectedItemPosition) { 100 },
             forceMaxVolume = spForceMaxVolume.selectedItemPosition == 0,
             bypassSilentMode = spBypassSilent.selectedItemPosition == 0,
             restoreVolumeOnAck = spRestoreVolume.selectedItemPosition == 0,
@@ -461,7 +491,8 @@ class MainActivity : AppCompatActivity() {
 
             torchEnabled = spTorchEnabled.selectedItemPosition == 0,
             syncTorchWithScreen = spSyncTorch.selectedItemPosition == 0,
-            torchFlashHz = torchHzValues.getOrElse(spTorchHz.selectedItemPosition) { 5f }
+            torchFlashHz = torchHzValues.getOrElse(spTorchHz.selectedItemPosition) { 5f },
+            autoAckSeconds = autoAckSecondsValues.getOrElse(spAutoAckSeconds.selectedItemPosition) { 0 }
         )
         AlarmSettings.save(this, settings)
     }
@@ -504,9 +535,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         listOf(
+            spAutoAckSeconds,
             spScreenEnabled, spScreenHz, spScreenColorMode, spMaxBrightness,
             spShowAlertText, spTextOrientation, spTextFitMode,
-            spSirenEnabled, spSirenWaveform, spSirenMaxHz, spSirenDuration,
+            spSirenEnabled, spSirenWaveform, spSirenMaxHz, spSirenDuration, spSirenVolume,
             spForceMaxVolume, spBypassSilent, spRestoreVolume,
             spVibrationEnabled, spVibrationType,
             spTorchEnabled, spSyncTorch, spTorchHz

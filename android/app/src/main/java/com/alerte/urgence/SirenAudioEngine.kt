@@ -2,6 +2,7 @@ package com.alerte.urgence
 
 import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -9,7 +10,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.PI
-import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -22,14 +24,16 @@ class SirenAudioEngine {
         minHz: Int = 800,
         maxHz: Int = 7000,
         sweepDurationMs: Long = 1400L,
-        waveform: String = "sawtooth-up"
+        waveform: String = "sawtooth-up",
+        volumePercent: Int = 100
     ) {
         stop()
 
         val safeMin = minHz.coerceIn(50, 6950)
         val safeMax = maxHz.coerceIn(safeMin + 50, 7000)
-        val sampleRate = 44100
-        val bufferSamples = 2048
+        val sampleRate = AudioTrack.getNativeOutputSampleRate(AudioManager.STREAM_ALARM)
+            .coerceIn(44100, 48000)
+        val bufferSamples = 1024
         val minBufBytes = AudioTrack.getMinBufferSize(
             sampleRate,
             AudioFormat.CHANNEL_OUT_MONO,
@@ -57,18 +61,27 @@ class SirenAudioEngine {
         audioTrack = track
         track.play()
 
+        val normalizedVol = volumePercent.coerceIn(10, 100) / 100.0
+        val gain = normalizedVol.pow(1.5) * 0.90
+
         job = CoroutineScope(Dispatchers.Default).launch {
             val pcm = ShortArray(bufferSamples)
             var phase = 0.0
             var sampleCounter = 0L
             val sweepSamples = ((sweepDurationMs.coerceIn(400L, 10000L) / 1000.0) * sampleRate).toLong()
-            val randomStepSamples = (sweepSamples / 8L).coerceIn(2600L, 18000L)
+            val randomStepSamples = (sweepSamples / 6L).coerceIn(
+                (sampleRate * 0.09).toLong(),
+                (sampleRate * 0.80).toLong()
+            )
+            val fadeInSamples = (sampleRate * 0.015).toLong().coerceAtLeast(1L)
             var randomFreq = ((safeMin + safeMax) / 2).toDouble()
 
             while (isActive) {
                 for (i in pcm.indices) {
                     val cyclePos = (sampleCounter % sweepSamples).toDouble() / sweepSamples.toDouble()
                     val freq = when (waveform) {
+                        // Signal carré : uniquement 2 tons clairs (fréquence basse et fréquence haute)
+                        "square" -> if (cyclePos < 0.5) safeMin.toDouble() else safeMax.toDouble()
                         "random" -> {
                             if (sampleCounter % randomStepSamples == 0L) {
                                 randomFreq = safeMin + Random.nextDouble() * (safeMax - safeMin)
@@ -77,6 +90,10 @@ class SirenAudioEngine {
                         }
                         "sawtooth-up" -> safeMin + (safeMax - safeMin) * cyclePos
                         "sawtooth-down" -> safeMax - (safeMax - safeMin) * cyclePos
+                        "sine" -> {
+                            val sineMod = 0.5 - 0.5 * cos(2.0 * PI * cyclePos)
+                            safeMin + (safeMax - safeMin) * sineMod
+                        }
                         else -> {
                             val tri = if (cyclePos < 0.5) cyclePos * 2.0 else 2.0 - cyclePos * 2.0
                             safeMin + (safeMax - safeMin) * tri
@@ -86,16 +103,15 @@ class SirenAudioEngine {
                     phase += 2.0 * PI * freq / sampleRate
                     if (phase >= 2.0 * PI) phase -= 2.0 * PI
 
-                    val signal = when (waveform) {
-                        "sawtooth-up" -> (phase / PI) - 1.0
-                        "sawtooth-down" -> 1.0 - (phase / PI)
-                        "triangle" -> 1.0 - 2.0 * abs(phase / PI - 1.0)
-                        "square" -> if (phase < PI) 0.85 else -0.85
-                        "random" -> (phase / PI) - 1.0
-                        else -> sin(phase) // sine
+                    // Porteuse sinusoïdale pure pour une fréquence nette et claire sans distorsion ni aliasing
+                    val env = if (sampleCounter < fadeInSamples) {
+                        sampleCounter.toDouble() / fadeInSamples.toDouble()
+                    } else {
+                        1.0
                     }
+                    val sampleVal = sin(phase) * gain * env
 
-                    pcm[i] = (signal * Short.MAX_VALUE * 0.92).toInt()
+                    pcm[i] = (sampleVal * Short.MAX_VALUE).toInt()
                         .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
 
                     sampleCounter++

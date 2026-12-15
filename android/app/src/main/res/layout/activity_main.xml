@@ -358,6 +358,23 @@
                     app:cornerRadius="12dp"
                     app:strokeWidth="1.5dp" />
             </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Délai acquittement automatique (10 s à 5 min)"
+                android:textColor="#CBD5E1"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+            <Spinner
+                android:id="@+id/spAutoAckSeconds"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_spinner_dropdown"
+                android:popupBackground="#1A202E"
+                android:spinnerMode="dropdown" />
         </LinearLayout>
 
         <!-- Contenu déroulant de la catégorie sélectionnée -->
@@ -605,7 +622,23 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
-                        android:text="Volumes pendant l'alerte"
+                        android:text="Volume de la sirène"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spSirenVolume"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Volumes système pendant l'alerte"
                         android:textColor="#CBD5E1"
                         android:textSize="13sp" />
                     <Spinner

@@ -187,7 +187,7 @@ export default function App() {
             maxHz: cfg.sirenMaxHz,
             sweepDurationSec: cfg.sirenSweepDurationSec,
             waveform: cfg.sirenWaveform,
-            volume: 1.0,
+            volume: cfg.sirenVolume / 100,
           },
           (hz) => {
             setHardware((prev) => (prev.isActive ? { ...prev, currentSirenHz: hz } : prev));
@@ -249,6 +249,20 @@ export default function App() {
     const runningCfg = profiles[hardware.activeAlarmId];
     void stopAllHardware(runningCfg.restoreVolumeOnAck);
   }, [hardware.activeAlarmId, profiles, stopAllHardware]);
+
+  // Acquittement automatique si paramétré (10 s à 5 min)
+  useEffect(() => {
+    if (!hardware.isActive || !hardware.startedAt) return;
+    const delaySec = profiles[hardware.activeAlarmId].autoAckSeconds;
+    if (!delaySec || delaySec <= 0) return;
+
+    const remainingMs = Math.max(0, hardware.startedAt + delaySec * 1000 - Date.now());
+    const timer = window.setTimeout(() => {
+      handleAcknowledge();
+    }, remainingMs);
+
+    return () => clearTimeout(timer);
+  }, [hardware.isActive, hardware.startedAt, hardware.activeAlarmId, profiles, handleAcknowledge]);
 
   const handleUpdateSelectedConfig = useCallback(
     (next: AlarmConfig) => {

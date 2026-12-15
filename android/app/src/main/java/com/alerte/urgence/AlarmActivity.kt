@@ -40,6 +40,7 @@ class AlarmActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var flashPhase = false
     private var isAcknowledged = false
+    private var remainingAutoAckSec = 0
 
     private val flashRunnable = object : Runnable {
         override fun run() {
@@ -49,6 +50,30 @@ class AlarmActivity : AppCompatActivity() {
             val safeHz = settings.screenFlashHz.coerceIn(0.5f, 20f)
             val halfPeriodMs = (500f / safeHz).toLong().coerceAtLeast(25L)
             handler.postDelayed(this, halfPeriodMs)
+        }
+    }
+
+    private val autoAckRunnable = object : Runnable {
+        override fun run() {
+            if (isAcknowledged) return
+            remainingAutoAckSec -= 1
+            if (remainingAutoAckSec <= 0) {
+                acknowledgeAndClose(openSettingsAfter = false)
+            } else {
+                updateAckButtonLabel()
+                handler.postDelayed(this, 1000L)
+            }
+        }
+    }
+
+    private fun updateAckButtonLabel() {
+        if (settings.autoAckSeconds > 0 && remainingAutoAckSec > 0) {
+            val mins = remainingAutoAckSec / 60
+            val secs = remainingAutoAckSec % 60
+            val formatted = String.format(java.util.Locale.US, "%02d:%02d", mins, secs)
+            ackButton.text = "ACQUITTER L'ALARME (auto $formatted)"
+        } else {
+            ackButton.text = "ACQUITTER L'ALARME"
         }
     }
 
@@ -244,7 +269,8 @@ class AlarmActivity : AppCompatActivity() {
                 minHz = settings.sirenMinHz,
                 maxHz = settings.sirenMaxHz,
                 sweepDurationMs = settings.sirenSweepMs,
-                waveform = settings.sirenWaveform
+                waveform = settings.sirenWaveform,
+                volumePercent = settings.sirenVolume
             )
         }
 
@@ -261,6 +287,14 @@ class AlarmActivity : AppCompatActivity() {
             handler.post(flashRunnable)
         } else {
             applyScreenFrame(true)
+        }
+
+        if (settings.autoAckSeconds > 0) {
+            remainingAutoAckSec = settings.autoAckSeconds
+            updateAckButtonLabel()
+            handler.postDelayed(autoAckRunnable, 1000L)
+        } else {
+            updateAckButtonLabel()
         }
     }
 
@@ -305,6 +339,8 @@ class AlarmActivity : AppCompatActivity() {
 
         if (settings.restoreVolumeOnAck) {
             volumeManager.restoreInitialVolumes()
+        } else {
+            volumeManager.clearBackup()
         }
 
         if (openSettingsAfter) {

@@ -5,12 +5,14 @@ import {
   ALARM_THEMES,
   AlarmConfig,
   AlarmId,
+  AUTO_ACK_OPTIONS,
   createDefaultAlarmConfig,
   DEFAULT_INITIAL_VOLUMES,
   SCREEN_HZ_OPTIONS,
   ScreenColorMode,
   SIREN_DURATION_OPTIONS,
   SIREN_FREQ_OPTIONS,
+  SIREN_VOLUME_OPTIONS,
   SirenWaveform,
   TextFitMode,
   TextOrientation,
@@ -132,6 +134,35 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             <Play className="h-4 w-4 fill-current" />
             <span>Tester</span>
           </button>
+        </div>
+      </div>
+
+      {/* Délai acquittement automatique (10 s à 5 min) */}
+      <div className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-4 sm:p-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-center">
+          <div className="sm:col-span-7">
+            <label htmlFor="auto-ack-seconds" className="block text-sm font-bold text-white">
+              Délai acquittement automatique
+            </label>
+            <p className="mt-0.5 text-xs text-zinc-400">
+              Acquitte l&apos;alarme automatiquement (10 s à 5 min) si personne n&apos;appuie sur acquitter.
+            </p>
+          </div>
+          <div className="sm:col-span-5">
+            <select
+              id="auto-ack-seconds"
+              value={config.autoAckSeconds}
+              onChange={(e) => update('autoAckSeconds', Number(e.target.value))}
+              style={{ borderColor: theme.borderHex }}
+              className="min-h-[48px] w-full rounded-xl border bg-[#0B0D11] px-3.5 text-sm font-medium text-white focus:outline-none focus:ring-2"
+            >
+              {AUTO_ACK_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
@@ -392,8 +423,26 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               </div>
 
               <div>
+                <label htmlFor="siren-volume" className="block text-xs font-medium text-zinc-300">
+                  Volume de la sirène
+                </label>
+                <select
+                  id="siren-volume"
+                  value={config.sirenVolume}
+                  onChange={(e) => update('sirenVolume', Number(e.target.value))}
+                  className={selectClass}
+                >
+                  {SIREN_VOLUME_OPTIONS.map((vol) => (
+                    <option key={vol} value={vol}>
+                      {vol} %
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
                 <label htmlFor="force-max-vol" className="block text-xs font-medium text-zinc-300">
-                  Volumes pendant l&apos;alerte
+                  Volumes système pendant l&apos;alerte
                 </label>
                 <select
                   id="force-max-vol"
