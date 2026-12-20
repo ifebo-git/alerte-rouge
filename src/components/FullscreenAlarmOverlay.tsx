@@ -91,7 +91,40 @@ export const FullscreenAlarmOverlay: React.FC<FullscreenAlarmOverlayProps> = ({
   let ackBorderStyle = '#FFFFFF';
 
   if (config.screenFlashEnabled) {
-    if (config.screenColorMode === 'color-white') {
+    if (config.screenMorseEnabled) {
+      if (config.screenColorMode === 'color-white') {
+        if (phase) {
+          // Flash lumineux ON
+          bgStyle = '#FFFFFF';
+          fgStyle = theme.id === 'jaune' ? '#0B0D11' : theme.hex;
+          ackBgStyle = theme.hex;
+          ackFgStyle = theme.textOnAccent;
+          ackBorderStyle = '#0B0D11';
+        } else {
+          // Pause OFF
+          bgStyle = theme.hex;
+          fgStyle = theme.textOnAccent;
+          ackBgStyle = '#0B0D11';
+          ackFgStyle = '#FFFFFF';
+          ackBorderStyle = '#FFFFFF';
+        }
+      } else {
+        // color-black ou solid-color : ON = couleur alarme, OFF = noir
+        if (phase) {
+          bgStyle = theme.hex;
+          fgStyle = theme.textOnAccent;
+          ackBgStyle = '#0B0D11';
+          ackFgStyle = '#FFFFFF';
+          ackBorderStyle = '#FFFFFF';
+        } else {
+          bgStyle = '#000000';
+          fgStyle = '#FFFFFF';
+          ackBgStyle = theme.hex;
+          ackFgStyle = theme.textOnAccent;
+          ackBorderStyle = '#FFFFFF';
+        }
+      }
+    } else if (config.screenColorMode === 'color-white') {
       if (phase) {
         bgStyle = theme.hex;
         fgStyle = theme.textOnAccent;
@@ -128,6 +161,8 @@ export const FullscreenAlarmOverlay: React.FC<FullscreenAlarmOverlayProps> = ({
   const effectiveTorchHz = config.syncTorchWithScreen
     ? config.screenFlashHz
     : config.torchFlashHz;
+  const torchIsMorse =
+    config.torchMorseEnabled || (config.syncTorchWithScreen && config.screenMorseEnabled);
 
   const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
   const secs = String(elapsedSec % 60).padStart(2, '0');
@@ -151,7 +186,9 @@ export const FullscreenAlarmOverlay: React.FC<FullscreenAlarmOverlayProps> = ({
           <Volume2 className="h-5 w-5" />
           <span>
             {config.sirenEnabled
-              ? `SIRÈNE ${hardware.currentSirenHz} Hz (${config.sirenMinHz}–${config.sirenMaxHz} Hz)`
+              ? config.sirenMorseEnabled
+                ? `SIRÈNE MORSE ${hardware.currentSirenHz > 0 ? `${hardware.currentSirenHz} Hz` : 'PAUSE'} (max ${config.sirenMaxHz} Hz)`
+                : `SIRÈNE ${hardware.currentSirenHz} Hz (${config.sirenMinHz}–${config.sirenMaxHz} Hz)`
               : 'SIRÈNE COUPÉE'}
           </span>
         </div>
@@ -160,14 +197,20 @@ export const FullscreenAlarmOverlay: React.FC<FullscreenAlarmOverlayProps> = ({
           {config.vibrationEnabled && (
             <span className="inline-flex items-center gap-1">
               <Smartphone className="h-4 w-4" />
-              <span>VIB</span>
+              <span>{config.vibrationType === 'morse' ? 'VIB MORSE' : 'VIB'}</span>
             </span>
+          )}
+          {(config.screenMorseEnabled ||
+            config.sirenMorseEnabled ||
+            config.vibrationType === 'morse') && (
+            <span>MORSE {config.morseDotMs}ms</span>
           )}
           {config.torchEnabled && (
             <span className="inline-flex items-center gap-1">
               <Flashlight className="h-4 w-4" />
               <span>
-                {hardware.torchPhase ? 'ON' : 'OFF'} · {effectiveTorchHz} Hz
+                {hardware.torchPhase ? 'ON' : 'OFF'} ·{' '}
+                {torchIsMorse ? 'MORSE' : `${effectiveTorchHz} Hz`}
               </span>
             </span>
           )}

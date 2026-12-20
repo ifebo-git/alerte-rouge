@@ -39,6 +39,10 @@ data class AlarmSettings(
     val forceMaxVolume: Boolean = true,
     val restoreVolumeOnAck: Boolean = true,
     val bypassSilentMode: Boolean = true,
+    val screenMorseEnabled: Boolean = false,
+    val torchMorseEnabled: Boolean = false,
+    val sirenMorseEnabled: Boolean = false,
+    val morseDotMs: Int = 200,
     val autoAckSeconds: Int = 0
 ) {
     companion object {
@@ -96,6 +100,10 @@ data class AlarmSettings(
                 forceMaxVolume = p.getBoolean("${prefix}forceMaxVolume", true),
                 restoreVolumeOnAck = p.getBoolean("${prefix}restoreVolumeOnAck", true),
                 bypassSilentMode = p.getBoolean("${prefix}bypassSilentMode", true),
+                screenMorseEnabled = p.getBoolean("${prefix}screenMorseEnabled", false),
+                torchMorseEnabled = p.getBoolean("${prefix}torchMorseEnabled", false),
+                sirenMorseEnabled = p.getBoolean("${prefix}sirenMorseEnabled", false),
+                morseDotMs = p.getInt("${prefix}morseDotMs", 200),
                 autoAckSeconds = p.getInt("${prefix}autoAckSeconds", 0)
             )
         }
@@ -126,6 +134,10 @@ data class AlarmSettings(
                 .putBoolean("${prefix}forceMaxVolume", s.forceMaxVolume)
                 .putBoolean("${prefix}restoreVolumeOnAck", s.restoreVolumeOnAck)
                 .putBoolean("${prefix}bypassSilentMode", s.bypassSilentMode)
+                .putBoolean("${prefix}screenMorseEnabled", s.screenMorseEnabled)
+                .putBoolean("${prefix}torchMorseEnabled", s.torchMorseEnabled)
+                .putBoolean("${prefix}sirenMorseEnabled", s.sirenMorseEnabled)
+                .putInt("${prefix}morseDotMs", s.morseDotMs)
                 .putInt("${prefix}autoAckSeconds", s.autoAckSeconds)
                 .apply()
         }

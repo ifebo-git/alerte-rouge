@@ -18,7 +18,8 @@ export type VibrationType =
   | 'pulse-fast'
   | 'pulse-slow'
   | 'sos'
-  | 'double-beat';
+  | 'double-beat'
+  | 'morse';
 
 export interface AlarmThemeMeta {
   id: AlarmId;
@@ -125,6 +126,12 @@ export interface AlarmConfig {
   torchFlashHz: number;
   syncTorchWithScreen: boolean;
 
+  // Code Morse (basé sur le message d'alerte)
+  screenMorseEnabled: boolean;
+  torchMorseEnabled: boolean;
+  sirenMorseEnabled: boolean;
+  morseDotMs: number;
+
   // Acquittement automatique (0 = manuel, sinon 10s à 300s)
   autoAckSeconds: number;
 }
@@ -181,6 +188,11 @@ export function createDefaultAlarmConfig(id: AlarmId): AlarmConfig {
     torchFlashHz: 5,
     syncTorchWithScreen: false,
 
+    screenMorseEnabled: false,
+    torchMorseEnabled: false,
+    sirenMorseEnabled: false,
+    morseDotMs: 200,
+
     autoAckSeconds: 0,
   };
 }
@@ -211,6 +223,16 @@ export const SIREN_FREQ_OPTIONS = [
 ];
 export const SIREN_DURATION_OPTIONS = [0.4, 0.6, 0.8, 1.0, 1.4, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0];
 export const SIREN_VOLUME_OPTIONS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+export const MORSE_DOT_OPTIONS: { value: number; label: string }[] = [
+  { value: 80, label: 'Rapide (80 ms/point)' },
+  { value: 120, label: 'Soutenu (120 ms/point)' },
+  { value: 150, label: 'Standard (150 ms/point)' },
+  { value: 200, label: 'Clair (200 ms/point)' },
+  { value: 250, label: 'Modéré (250 ms/point)' },
+  { value: 300, label: 'Lent (300 ms/point)' },
+  { value: 400, label: 'Très lent (400 ms/point)' },
+  { value: 500, label: 'Ultra lent (500 ms/point)' },
+];
 export const AUTO_ACK_OPTIONS: { value: number; label: string }[] = [
   { value: 0, label: 'Désactivé (manuel)' },
   { value: 10, label: '10 s' },

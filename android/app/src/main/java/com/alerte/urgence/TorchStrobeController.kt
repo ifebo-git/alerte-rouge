@@ -44,6 +44,35 @@ class TorchStrobeController(context: Context) {
         }
     }
 
+    fun startMorse(message: String, dotMs: Int) {
+        stop()
+
+        val camId = findRearFlashCameraId() ?: return
+        val steps = MorseCodec.buildSchedule(message, dotMs)
+        if (steps.isEmpty()) return
+        activeCameraId = camId
+
+        job = CoroutineScope(Dispatchers.Default).launch {
+            var idx = 0
+            try {
+                while (isActive) {
+                    val step = steps[idx % steps.size]
+                    idx++
+                    try {
+                        cameraManager.setTorchMode(camId, step.on)
+                    } catch (_: Exception) {
+                    }
+                    delay(step.durationMs)
+                }
+            } finally {
+                try {
+                    cameraManager.setTorchMode(camId, false)
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
     fun stop() {
         job?.cancel()
         job = null

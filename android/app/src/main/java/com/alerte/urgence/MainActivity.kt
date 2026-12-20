@@ -47,6 +47,17 @@ class MainActivity : AppCompatActivity() {
         400L, 600L, 800L, 1000L, 1400L, 2000L, 3000L, 4000L, 5000L, 6000L, 8000L, 10000L
     )
     private val sirenVolumeValues = listOf(10, 20, 30, 40, 50, 60, 70, 80, 90, 100)
+    private val morseDotMsValues = listOf(80, 120, 150, 200, 250, 300, 400, 500)
+    private val morseDotLabels = listOf(
+        "Rapide (80 ms/point)",
+        "Soutenu (120 ms/point)",
+        "Standard (150 ms/point)",
+        "Clair (200 ms/point)",
+        "Modéré (250 ms/point)",
+        "Lent (300 ms/point)",
+        "Très lent (400 ms/point)",
+        "Ultra lent (500 ms/point)"
+    )
     private val autoAckSecondsValues = listOf(0, 10, 15, 20, 30, 45, 60, 90, 120, 150, 180, 240, 300)
     private val autoAckLabels = listOf(
         "Désactivé (manuel)",
@@ -68,7 +79,7 @@ class MainActivity : AppCompatActivity() {
     private val orientationKeys = listOf("0", "180", "-90", "90")
     private val fitModeKeys = listOf("single-line", "multi-line")
     private val waveformKeys = listOf("sawtooth-up", "sawtooth-down", "triangle", "square", "sine", "random")
-    private val vibrationKeys = listOf("continuous", "pulse-fast", "pulse-slow", "sos", "double-beat")
+    private val vibrationKeys = listOf("continuous", "pulse-fast", "pulse-slow", "sos", "double-beat", "morse")
 
     // Screens
     private lateinit var screenHome: ScrollView
@@ -81,6 +92,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnTrigger: MaterialButton
     private lateinit var btnOpenSettingsScreen: MaterialButton
     private lateinit var btnOpenGuideScreen: MaterialButton
+    private lateinit var btnOpenDecoderScreen: MaterialButton
     private lateinit var profileButtons: Map<String, MaterialButton>
 
     // Secondary settings header & tabs
@@ -109,14 +121,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var spAutoAckSeconds: Spinner
     private lateinit var spScreenEnabled: Spinner
     private lateinit var spScreenHz: Spinner
+    private lateinit var spMorseSpeed: Spinner
     private lateinit var spScreenColorMode: Spinner
     private lateinit var spMaxBrightness: Spinner
     private lateinit var spShowAlertText: Spinner
     private lateinit var etAlertText: EditText
     private lateinit var spTextOrientation: Spinner
     private lateinit var spTextFitMode: Spinner
+    private lateinit var tvMorsePreview: TextView
 
     private lateinit var spSirenEnabled: Spinner
+    private lateinit var spSirenMorse: Spinner
     private lateinit var spSirenWaveform: Spinner
     private lateinit var spSirenMinHz: Spinner
     private lateinit var spSirenMaxHz: Spinner
@@ -187,6 +202,7 @@ class MainActivity : AppCompatActivity() {
         btnTrigger = findViewById(R.id.btnTriggerAlarm)
         btnOpenSettingsScreen = findViewById(R.id.btnOpenSettingsScreen)
         btnOpenGuideScreen = findViewById(R.id.btnOpenGuideScreen)
+        btnOpenDecoderScreen = findViewById(R.id.btnOpenDecoderScreen)
 
         profileButtons = mapOf(
             "jaune" to findViewById(R.id.btnProfileJaune),
@@ -219,14 +235,17 @@ class MainActivity : AppCompatActivity() {
         spAutoAckSeconds = findViewById(R.id.spAutoAckSeconds)
         spScreenEnabled = findViewById(R.id.spScreenEnabled)
         spScreenHz = findViewById(R.id.spScreenHz)
+        spMorseSpeed = findViewById(R.id.spMorseSpeed)
         spScreenColorMode = findViewById(R.id.spScreenColorMode)
         spMaxBrightness = findViewById(R.id.spMaxBrightness)
         spShowAlertText = findViewById(R.id.spShowAlertText)
         etAlertText = findViewById(R.id.etAlertText)
         spTextOrientation = findViewById(R.id.spTextOrientation)
         spTextFitMode = findViewById(R.id.spTextFitMode)
+        tvMorsePreview = findViewById(R.id.tvMorsePreview)
 
         spSirenEnabled = findViewById(R.id.spSirenEnabled)
+        spSirenMorse = findViewById(R.id.spSirenMorse)
         spSirenWaveform = findViewById(R.id.spSirenWaveform)
         spSirenMinHz = findViewById(R.id.spSirenMinHz)
         spSirenMaxHz = findViewById(R.id.spSirenMaxHz)
@@ -256,7 +275,10 @@ class MainActivity : AppCompatActivity() {
 
         spAutoAckSeconds.adapter = makeAdapter(autoAckLabels)
         spScreenEnabled.adapter = makeAdapter(onOff)
-        spScreenHz.adapter = makeAdapter(screenHzValues.map { "${it.toString().removeSuffix(".0")} Hz" })
+        spScreenHz.adapter = makeAdapter(
+            screenHzValues.map { "${it.toString().removeSuffix(".0")} Hz" } + "Code Morse (message)"
+        )
+        spMorseSpeed.adapter = makeAdapter(morseDotLabels)
         spMaxBrightness.adapter = makeAdapter(listOf("Activée (100% + écran allumé)", "Normale"))
         spShowAlertText.adapter = makeAdapter(listOf("Affiché", "Masqué"))
         spTextOrientation.adapter = makeAdapter(
@@ -267,6 +289,9 @@ class MainActivity : AppCompatActivity() {
         )
 
         spSirenEnabled.adapter = makeAdapter(listOf("Activée", "Désactivée"))
+        spSirenMorse.adapter = makeAdapter(
+            listOf("Fréquence alternée (normale)", "Code Morse (fréquence haute uniquement)")
+        )
         spSirenWaveform.adapter = makeAdapter(
             listOf(
                 "Dent de scie croissante",
@@ -286,12 +311,21 @@ class MainActivity : AppCompatActivity() {
 
         spVibrationEnabled.adapter = makeAdapter(onOff)
         spVibrationType.adapter = makeAdapter(
-            listOf("Continu", "Pulsations rapides", "Pulsations lentes", "SOS", "Double battement")
+            listOf(
+                "Continu",
+                "Pulsations rapides",
+                "Pulsations lentes",
+                "SOS",
+                "Double battement",
+                "Code Morse (message)"
+            )
         )
 
         spTorchEnabled.adapter = makeAdapter(onOff)
         spSyncTorch.adapter = makeAdapter(yesNo)
-        spTorchHz.adapter = makeAdapter(torchHzValues.map { "${it.toString().removeSuffix(".0")} Hz" })
+        spTorchHz.adapter = makeAdapter(
+            torchHzValues.map { "${it.toString().removeSuffix(".0")} Hz" } + "Code Morse (message)"
+        )
     }
 
     private fun refreshMaxHzSpinner(minHz: Int, desiredMaxHz: Int) {
@@ -377,6 +411,12 @@ class MainActivity : AppCompatActivity() {
         btnOpenGuideScreen.setTextColor(profileTheme.colorInt)
         btnOpenGuideScreen.strokeColor = accentTint
 
+        btnOpenDecoderScreen.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#141821"))
+        btnOpenDecoderScreen.setTextColor(profileTheme.colorInt)
+        btnOpenDecoderScreen.strokeColor = accentTint
+
+        tvMorsePreview.setTextColor(profileTheme.colorInt)
+
         btnTestFromSettings.backgroundTintList = accentTint
         btnTestFromSettings.setTextColor(profileTheme.textOnColorInt)
 
@@ -407,15 +447,24 @@ class MainActivity : AppCompatActivity() {
         val autoAckIdx = autoAckSecondsValues.indexOf(settings.autoAckSeconds).coerceAtLeast(0)
         spAutoAckSeconds.setSelection(autoAckIdx, false)
         spScreenEnabled.setSelection(if (settings.screenFlashEnabled) 0 else 1, false)
-        spScreenHz.setSelection(closestIndex(screenHzValues, settings.screenFlashHz), false)
+        val screenHzPos = if (settings.screenMorseEnabled) screenHzValues.size else closestIndex(screenHzValues, settings.screenFlashHz)
+        spScreenHz.setSelection(screenHzPos, false)
+        val morseIdx = morseDotMsValues.indexOf(settings.morseDotMs).let {
+            if (it >= 0) it else 3 // 200 ms default
+        }
+        spMorseSpeed.setSelection(morseIdx, false)
         spScreenColorMode.setSelection(colorModeKeys.indexOf(settings.screenColorMode).coerceAtLeast(0), false)
         spMaxBrightness.setSelection(if (settings.screenMaxBrightness) 0 else 1, false)
         spShowAlertText.setSelection(if (settings.showAlertText) 0 else 1, false)
         etAlertText.setText(settings.alertText)
+        tvMorsePreview.text = MorseCodec.textToMorseDisplay(
+            settings.alertText.ifBlank { profileTheme.defaultMessage }
+        ).ifEmpty { "··· ——— ···" }
         spTextOrientation.setSelection(orientationKeys.indexOf(settings.textOrientation).coerceAtLeast(0), false)
         spTextFitMode.setSelection(fitModeKeys.indexOf(settings.textFitMode).coerceAtLeast(0), false)
 
         spSirenEnabled.setSelection(if (settings.sirenEnabled) 0 else 1, false)
+        spSirenMorse.setSelection(if (settings.sirenMorseEnabled) 1 else 0, false)
         spSirenWaveform.setSelection(waveformKeys.indexOf(settings.sirenWaveform).coerceAtLeast(0), false)
         val minList = sirenFreqValues.filter { it < 7000 }
         val minIdx = minList.indexOfFirst { it >= settings.sirenMinHz }.coerceAtLeast(0)
@@ -437,8 +486,9 @@ class MainActivity : AppCompatActivity() {
 
         spTorchEnabled.setSelection(if (settings.torchEnabled) 0 else 1, false)
         spSyncTorch.setSelection(if (settings.syncTorchWithScreen) 0 else 1, false)
-        spTorchHz.setSelection(closestIndex(torchHzValues, settings.torchFlashHz), false)
-        spTorchHz.isEnabled = !settings.syncTorchWithScreen
+        val torchHzPos = if (settings.torchMorseEnabled) torchHzValues.size else closestIndex(torchHzValues, settings.torchFlashHz)
+        spTorchHz.setSelection(torchHzPos, false)
+        updateMorseDependentControls()
 
         updateDndButtonLabels()
         isHydrating = false
@@ -465,10 +515,23 @@ class MainActivity : AppCompatActivity() {
             .coerceAtLeast(minHz + 50)
         val profileTheme = AlarmSettings.themeFor(selectedAlarmId)
 
+        val screenMorseSelected = spScreenHz.selectedItemPosition == screenHzValues.size
+        val nextScreenHz = if (screenMorseSelected) {
+            settings.screenFlashHz
+        } else {
+            screenHzValues.getOrElse(spScreenHz.selectedItemPosition) { 6f }
+        }
+        val torchMorseSelected = spTorchHz.selectedItemPosition == torchHzValues.size
+        val nextTorchHz = if (torchMorseSelected) {
+            settings.torchFlashHz
+        } else {
+            torchHzValues.getOrElse(spTorchHz.selectedItemPosition) { 5f }
+        }
+
         settings = AlarmSettings(
             alarmId = selectedAlarmId,
             screenFlashEnabled = spScreenEnabled.selectedItemPosition == 0,
-            screenFlashHz = screenHzValues.getOrElse(spScreenHz.selectedItemPosition) { 6f },
+            screenFlashHz = nextScreenHz,
             screenColorMode = colorModeKeys.getOrElse(spScreenColorMode.selectedItemPosition) { "color-white" },
             screenMaxBrightness = spMaxBrightness.selectedItemPosition == 0,
             showAlertText = spShowAlertText.selectedItemPosition == 0,
@@ -477,6 +540,7 @@ class MainActivity : AppCompatActivity() {
             textFitMode = fitModeKeys.getOrElse(spTextFitMode.selectedItemPosition) { "single-line" },
 
             sirenEnabled = spSirenEnabled.selectedItemPosition == 0,
+            sirenMorseEnabled = spSirenMorse.selectedItemPosition == 1,
             sirenWaveform = waveformKeys.getOrElse(spSirenWaveform.selectedItemPosition) { "sawtooth-up" },
             sirenMinHz = minHz,
             sirenMaxHz = maxHz,
@@ -491,10 +555,35 @@ class MainActivity : AppCompatActivity() {
 
             torchEnabled = spTorchEnabled.selectedItemPosition == 0,
             syncTorchWithScreen = spSyncTorch.selectedItemPosition == 0,
-            torchFlashHz = torchHzValues.getOrElse(spTorchHz.selectedItemPosition) { 5f },
+            torchFlashHz = nextTorchHz,
+            screenMorseEnabled = screenMorseSelected,
+            torchMorseEnabled = torchMorseSelected,
+            morseDotMs = morseDotMsValues.getOrElse(spMorseSpeed.selectedItemPosition) { 200 },
             autoAckSeconds = autoAckSecondsValues.getOrElse(spAutoAckSeconds.selectedItemPosition) { 0 }
         )
         AlarmSettings.save(this, settings)
+        tvMorsePreview.text = MorseCodec.textToMorseDisplay(settings.alertText).ifEmpty { "··· ——— ···" }
+    }
+
+    private fun updateMorseDependentControls() {
+        val screenEnabled = spScreenEnabled.selectedItemPosition == 0
+        val torchEnabled = spTorchEnabled.selectedItemPosition == 0
+        val torchSync = spSyncTorch.selectedItemPosition == 0
+        val sirenEnabled = spSirenEnabled.selectedItemPosition == 0
+        val sirenMorse = spSirenMorse.selectedItemPosition == 1
+        val vibEnabled = spVibrationEnabled.selectedItemPosition == 0
+
+        spScreenHz.isEnabled = screenEnabled
+        spSyncTorch.isEnabled = torchEnabled
+        spTorchHz.isEnabled = torchEnabled && !torchSync
+
+        spSirenMorse.isEnabled = sirenEnabled
+        spSirenWaveform.isEnabled = sirenEnabled && !sirenMorse
+        spSirenMinHz.isEnabled = sirenEnabled && !sirenMorse
+        spSirenMaxHz.isEnabled = sirenEnabled
+        spSirenDuration.isEnabled = sirenEnabled && !sirenMorse
+
+        spVibrationType.isEnabled = vibEnabled
     }
 
     private fun attachListeners() {
@@ -512,6 +601,14 @@ class MainActivity : AppCompatActivity() {
         btnOpenGuideScreen.setOnClickListener {
             showPage(ScreenPage.GUIDE)
         }
+        btnOpenDecoderScreen.setOnClickListener {
+            saveFromUi()
+            startActivity(
+                Intent(this, MorseDecoderActivity::class.java).apply {
+                    putExtra(RoutineTriggerActivity.EXTRA_ALARM_ID, selectedAlarmId)
+                }
+            )
+        }
         btnBackFromSettings.setOnClickListener {
             showPage(ScreenPage.HOME)
         }
@@ -527,7 +624,7 @@ class MainActivity : AppCompatActivity() {
         val saveListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
                 if (!isHydrating) {
-                    spTorchHz.isEnabled = spSyncTorch.selectedItemPosition != 0
+                    updateMorseDependentControls()
                     saveFromUi()
                 }
             }
@@ -536,9 +633,9 @@ class MainActivity : AppCompatActivity() {
 
         listOf(
             spAutoAckSeconds,
-            spScreenEnabled, spScreenHz, spScreenColorMode, spMaxBrightness,
+            spScreenEnabled, spScreenHz, spMorseSpeed, spScreenColorMode, spMaxBrightness,
             spShowAlertText, spTextOrientation, spTextFitMode,
-            spSirenEnabled, spSirenWaveform, spSirenMaxHz, spSirenDuration, spSirenVolume,
+            spSirenEnabled, spSirenMorse, spSirenWaveform, spSirenMaxHz, spSirenDuration, spSirenVolume,
             spForceMaxVolume, spBypassSilent, spRestoreVolume,
             spVibrationEnabled, spVibrationType,
             spTorchEnabled, spSyncTorch, spTorchHz

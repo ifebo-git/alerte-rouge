@@ -41,6 +41,8 @@ class AlarmActivity : AppCompatActivity() {
     private var flashPhase = false
     private var isAcknowledged = false
     private var remainingAutoAckSec = 0
+    private var morseSteps: List<MorseStep> = emptyList()
+    private var morseStepIndex = 0
 
     private val flashRunnable = object : Runnable {
         override fun run() {
@@ -50,6 +52,16 @@ class AlarmActivity : AppCompatActivity() {
             val safeHz = settings.screenFlashHz.coerceIn(0.5f, 20f)
             val halfPeriodMs = (500f / safeHz).toLong().coerceAtLeast(25L)
             handler.postDelayed(this, halfPeriodMs)
+        }
+    }
+
+    private val screenMorseRunnable = object : Runnable {
+        override fun run() {
+            if (isAcknowledged || morseSteps.isEmpty()) return
+            val step = morseSteps[morseStepIndex % morseSteps.size]
+            morseStepIndex++
+            applyScreenFrame(step.on)
+            handler.postDelayed(this, step.durationMs)
         }
     }
 
@@ -264,27 +276,59 @@ class AlarmActivity : AppCompatActivity() {
             forceMax = settings.forceMaxVolume
         )
 
+        val morseMessage = settings.alertText.ifBlank { profileTheme.defaultMessage }
+
         if (settings.sirenEnabled) {
-            sirenEngine.start(
-                minHz = settings.sirenMinHz,
-                maxHz = settings.sirenMaxHz,
-                sweepDurationMs = settings.sirenSweepMs,
-                waveform = settings.sirenWaveform,
-                volumePercent = settings.sirenVolume
-            )
+            if (settings.sirenMorseEnabled) {
+                sirenEngine.startMorse(
+                    highHz = settings.sirenMaxHz,
+                    message = morseMessage,
+                    dotMs = settings.morseDotMs,
+                    volumePercent = settings.sirenVolume
+                )
+            } else {
+                sirenEngine.start(
+                    minHz = settings.sirenMinHz,
+                    maxHz = settings.sirenMaxHz,
+                    sweepDurationMs = settings.sirenSweepMs,
+                    waveform = settings.sirenWaveform,
+                    volumePercent = settings.sirenVolume
+                )
+            }
         }
 
         if (settings.vibrationEnabled) {
-            vibrationController.start(settings.vibrationType)
+            if (settings.vibrationType == "morse") {
+                vibrationController.startMorse(morseMessage, settings.morseDotMs)
+            } else {
+                vibrationController.start(settings.vibrationType)
+            }
+        }
+
+        if (settings.screenMorseEnabled || settings.torchMorseEnabled || settings.sirenMorseEnabled || settings.vibrationType == "morse") {
+            morseSteps = MorseCodec.buildSchedule(morseMessage, settings.morseDotMs)
+            morseStepIndex = 0
         }
 
         if (settings.torchEnabled) {
-            val torchHz = if (settings.syncTorchWithScreen) settings.screenFlashHz else settings.torchFlashHz
-            torchController.start(torchHz)
+            val useTorchMorse =
+                settings.torchMorseEnabled || (settings.syncTorchWithScreen && settings.screenMorseEnabled)
+            if (useTorchMorse) {
+                torchController.startMorse(morseMessage, settings.morseDotMs)
+            } else {
+                val torchHz = if (settings.syncTorchWithScreen) settings.screenFlashHz else settings.torchFlashHz
+                torchController.start(torchHz)
+            }
         }
 
-        if (settings.screenFlashEnabled && settings.screenColorMode != "solid-color") {
-            handler.post(flashRunnable)
+        if (settings.screenFlashEnabled) {
+            if (settings.screenMorseEnabled && morseSteps.isNotEmpty()) {
+                handler.post(screenMorseRunnable)
+            } else if (settings.screenColorMode != "solid-color") {
+                handler.post(flashRunnable)
+            } else {
+                applyScreenFrame(true)
+            }
         } else {
             applyScreenFrame(true)
         }
@@ -302,6 +346,35 @@ class AlarmActivity : AppCompatActivity() {
         val alarmColor = profileTheme.colorInt
         val onAlarmText = profileTheme.textOnColorInt
         val contrastColorOnWhite = if (profileTheme.id == "jaune") Color.parseColor("#0B0D11") else alarmColor
+
+        if (!settings.screenFlashEnabled) {
+            rootContainer.setBackgroundColor(Color.parseColor("#12151C"))
+            alertTextView.setTextColor(alarmColor)
+            return
+        }
+
+        if (settings.screenMorseEnabled) {
+            if (settings.screenColorMode == "color-white") {
+                if (phase) {
+                    // Flash lumineux ON
+                    rootContainer.setBackgroundColor(Color.WHITE)
+                    alertTextView.setTextColor(contrastColorOnWhite)
+                } else {
+                    rootContainer.setBackgroundColor(alarmColor)
+                    alertTextView.setTextColor(onAlarmText)
+                }
+            } else {
+                // color-black ou solid-color : ON = couleur alarme, OFF = noir
+                if (phase) {
+                    rootContainer.setBackgroundColor(alarmColor)
+                    alertTextView.setTextColor(onAlarmText)
+                } else {
+                    rootContainer.setBackgroundColor(Color.BLACK)
+                    alertTextView.setTextColor(Color.WHITE)
+                }
+            }
+            return
+        }
 
         when (settings.screenColorMode) {
             "color-white" -> {

@@ -9,6 +9,7 @@ import { AlarmControlDeck } from './components/AlarmControlDeck';
 import { AlarmLogo } from './components/AlarmLogo';
 import { AndroidProjectPanel } from './components/AndroidProjectPanel';
 import { FullscreenAlarmOverlay } from './components/FullscreenAlarmOverlay';
+import { MorseDecoderView } from './components/MorseDecoderView';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { SamsungRoutinesPanel } from './components/SamsungRoutinesPanel';
 import { SettingsPanel } from './components/SettingsPanel';
@@ -24,6 +25,7 @@ import {
   HardwareLiveState,
   VolumeChannels,
 } from './types/alarm';
+import { buildMorseSchedule } from './utils/morseCode';
 import { SirenEngine } from './utils/sirenEngine';
 import { TorchEngine } from './utils/torchEngine';
 import { VibrationEngine } from './utils/vibrationEngine';
@@ -34,7 +36,7 @@ import {
   requestAppFullscreen,
 } from './utils/wakeLock';
 
-type TabId = 'alarm' | 'settings' | 'guide' | 'android';
+type TabId = 'alarm' | 'decoder' | 'settings' | 'guide' | 'android';
 
 const PROFILES_STORAGE_KEY = 'alerte_rouge_profiles_v2';
 const SELECTED_ALARM_KEY = 'alerte_rouge_selected_v2';
@@ -108,6 +110,7 @@ export default function App() {
   const vibrationRef = useRef<VibrationEngine | null>(null);
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
   const screenTimerRef = useRef<number | null>(null);
+  const screenMorseTimeoutRef = useRef<number | null>(null);
   const volumeSnapshotRef = useRef<VolumeChannels>(initialVolumes);
 
   useEffect(() => {
@@ -138,6 +141,10 @@ export default function App() {
     if (screenTimerRef.current !== null) {
       clearInterval(screenTimerRef.current);
       screenTimerRef.current = null;
+    }
+    if (screenMorseTimeoutRef.current !== null) {
+      clearTimeout(screenMorseTimeoutRef.current);
+      screenMorseTimeoutRef.current = null;
     }
 
     sirenRef.current?.stop();
@@ -179,34 +186,72 @@ export default function App() {
         clearInterval(screenTimerRef.current);
         screenTimerRef.current = null;
       }
+      if (screenMorseTimeoutRef.current !== null) {
+        clearTimeout(screenMorseTimeoutRef.current);
+        screenMorseTimeoutRef.current = null;
+      }
+
+      const morseMessage = cfg.alertText || ALARM_THEMES[targetId].defaultMessage;
+      const anyMorseEnabled =
+        cfg.screenMorseEnabled ||
+        cfg.torchMorseEnabled ||
+        cfg.sirenMorseEnabled ||
+        cfg.vibrationType === 'morse';
+      const morseSchedule = anyMorseEnabled
+        ? buildMorseSchedule(morseMessage, cfg.morseDotMs)
+        : null;
 
       if (cfg.sirenEnabled) {
-        sirenRef.current.start(
-          {
-            minHz: cfg.sirenMinHz,
-            maxHz: cfg.sirenMaxHz,
-            sweepDurationSec: cfg.sirenSweepDurationSec,
-            waveform: cfg.sirenWaveform,
-            volume: cfg.sirenVolume / 100,
-          },
-          (hz) => {
-            setHardware((prev) => (prev.isActive ? { ...prev, currentSirenHz: hz } : prev));
-          }
-        );
+        if (cfg.sirenMorseEnabled && morseSchedule) {
+          sirenRef.current.startMorse(
+            {
+              highHz: cfg.sirenMaxHz,
+              volume: cfg.sirenVolume / 100,
+              steps: morseSchedule,
+            },
+            (hz) => {
+              setHardware((prev) => (prev.isActive ? { ...prev, currentSirenHz: hz } : prev));
+            }
+          );
+        } else {
+          sirenRef.current.start(
+            {
+              minHz: cfg.sirenMinHz,
+              maxHz: cfg.sirenMaxHz,
+              sweepDurationSec: cfg.sirenSweepDurationSec,
+              waveform: cfg.sirenWaveform,
+              volume: cfg.sirenVolume / 100,
+            },
+            (hz) => {
+              setHardware((prev) => (prev.isActive ? { ...prev, currentSirenHz: hz } : prev));
+            }
+          );
+        }
       }
 
       if (cfg.vibrationEnabled) {
-        vibrationRef.current.start(cfg.vibrationType);
+        vibrationRef.current.start(cfg.vibrationType, morseSchedule ?? undefined);
       } else {
         vibrationRef.current.stop();
       }
 
-      if (cfg.screenFlashEnabled && cfg.screenColorMode !== 'solid-color') {
-        const safeHz = Math.max(0.5, Math.min(20, cfg.screenFlashHz));
-        const halfPeriodMs = Math.max(25, Math.round(500 / safeHz));
-        screenTimerRef.current = window.setInterval(() => {
-          setHardware((prev) => ({ ...prev, screenPhase: !prev.screenPhase }));
-        }, halfPeriodMs);
+      if (cfg.screenFlashEnabled) {
+        if (cfg.screenMorseEnabled && morseSchedule) {
+          let stepIdx = 0;
+          const runScreenMorse = () => {
+            const step = morseSchedule[stepIdx % morseSchedule.length];
+            stepIdx += 1;
+            setHardware((prev) => ({ ...prev, screenPhase: step.on }));
+            screenMorseTimeoutRef.current = window.setTimeout(runScreenMorse, step.durationMs);
+          };
+          runScreenMorse();
+        } else if (cfg.screenColorMode !== 'solid-color') {
+          const safeHz = Math.max(0.5, Math.min(20, cfg.screenFlashHz));
+          const halfPeriodMs = Math.max(25, Math.round(500 / safeHz));
+          screenTimerRef.current = window.setInterval(() => {
+            setHardware((prev) => ({ ...prev, screenPhase: !prev.screenPhase }));
+          }, halfPeriodMs);
+        }
       }
 
       let wlActive = false;
@@ -222,7 +267,7 @@ export default function App() {
         activeAlarmId: targetId,
         startedAt: Date.now(),
         currentSirenHz: cfg.sirenMinHz,
-        screenPhase: true,
+        screenPhase: cfg.screenMorseEnabled && morseSchedule ? morseSchedule[0].on : true,
         torchPhase: false,
         torchHardwareSupported: null,
         torchError: null,
@@ -231,15 +276,28 @@ export default function App() {
       });
 
       if (cfg.torchEnabled) {
-        const torchHz = cfg.syncTorchWithScreen ? cfg.screenFlashHz : cfg.torchFlashHz;
-        const res = await torchRef.current.start(torchHz, (torchOn) => {
-          setHardware((prev) => (prev.isActive ? { ...prev, torchPhase: torchOn } : prev));
-        });
-        setHardware((prev) => ({
-          ...prev,
-          torchHardwareSupported: res.supported,
-          torchError: res.error,
-        }));
+        const useTorchMorse =
+          cfg.torchMorseEnabled || (cfg.syncTorchWithScreen && cfg.screenMorseEnabled);
+        if (useTorchMorse && morseSchedule) {
+          const res = await torchRef.current.startMorse(morseSchedule, (torchOn) => {
+            setHardware((prev) => (prev.isActive ? { ...prev, torchPhase: torchOn } : prev));
+          });
+          setHardware((prev) => ({
+            ...prev,
+            torchHardwareSupported: res.supported,
+            torchError: res.error,
+          }));
+        } else {
+          const torchHz = cfg.syncTorchWithScreen ? cfg.screenFlashHz : cfg.torchFlashHz;
+          const res = await torchRef.current.start(torchHz, (torchOn) => {
+            setHardware((prev) => (prev.isActive ? { ...prev, torchPhase: torchOn } : prev));
+          });
+          setHardware((prev) => ({
+            ...prev,
+            torchHardwareSupported: res.supported,
+            torchError: res.error,
+          }));
+        }
       }
     },
     [profiles, selectedAlarmId, initialVolumes]
@@ -379,6 +437,14 @@ export default function App() {
             onTriggerAlarm={(id) => void triggerAlarm(id)}
             onOpenSettings={() => setActiveTab('settings')}
             onOpenGuide={() => setActiveTab('guide')}
+            onOpenDecoder={() => setActiveTab('decoder')}
+          />
+        )}
+
+        {activeTab === 'decoder' && (
+          <MorseDecoderView
+            selectedAlarmId={selectedAlarmId}
+            onBack={() => setActiveTab('alarm')}
           />
         )}
 

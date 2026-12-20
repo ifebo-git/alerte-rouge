@@ -41,6 +41,44 @@ class VibrationController(private val context: Context) {
         }
     }
 
+    fun startMorse(message: String, dotMs: Int) {
+        stop()
+        val vibrator = getVibrator() ?: return
+        if (!vibrator.hasVibrator()) return
+
+        val steps = MorseCodec.buildSchedule(message, dotMs)
+        if (steps.isEmpty()) return
+
+        val timings = mutableListOf<Long>()
+        if (steps.first().on) {
+            timings.add(0L) // aucun délai initial
+        }
+
+        for (step in steps) {
+            val dur = step.durationMs.coerceAtLeast(10L)
+            val expectOn = (timings.size % 2) == 1
+            if (step.on == expectOn) {
+                timings.add(dur)
+            } else if (timings.isNotEmpty()) {
+                timings[timings.lastIndex] = timings.last() + dur
+            } else {
+                timings.add(dur)
+            }
+        }
+
+        // Assure une pause finale si la séquence se termine par un segment actif
+        if (timings.size % 2 == 0) {
+            timings.add((dotMs.coerceIn(80, 500) * 7L))
+        }
+
+        if (timings.size < 2) return
+
+        try {
+            vibrator.vibrate(VibrationEffect.createWaveform(timings.toLongArray(), 0))
+        } catch (_: Exception) {
+        }
+    }
+
     fun stop() {
         try {
             getVibrator()?.cancel()

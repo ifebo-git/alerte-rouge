@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import {
   BellOff,
+  Camera,
   Flashlight,
   Monitor,
   Play,
@@ -30,6 +31,7 @@ interface AlarmControlDeckProps {
   onTriggerAlarm: (id: AlarmId) => void;
   onOpenSettings: () => void;
   onOpenGuide: () => void;
+  onOpenDecoder: () => void;
 }
 
 const WAVEFORM_LABELS: Record<AlarmConfig['sirenWaveform'], string> = {
@@ -47,6 +49,7 @@ const VIBRATION_LABELS: Record<AlarmConfig['vibrationType'], string> = {
   'pulse-slow': 'Pulsations lentes',
   sos: 'SOS',
   'double-beat': 'Double battement',
+  morse: 'Code Morse',
 };
 
 export const AlarmControlDeck: React.FC<AlarmControlDeckProps> = ({
@@ -60,6 +63,7 @@ export const AlarmControlDeck: React.FC<AlarmControlDeckProps> = ({
   onTriggerAlarm,
   onOpenSettings,
   onOpenGuide,
+  onOpenDecoder,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const theme = ALARM_THEMES[selectedAlarmId];
@@ -164,7 +168,15 @@ export const AlarmControlDeck: React.FC<AlarmControlDeckProps> = ({
                   {theme.label}
                 </h1>
                 <p className="mt-1 text-xs sm:text-sm text-zinc-400">
-                  Sirène {config.sirenMinHz}–{config.sirenMaxHz} Hz · Écran {config.screenFlashHz} Hz · Torche {effectiveTorchHz} Hz
+                  Sirène{' '}
+                  {config.sirenMorseEnabled
+                    ? `Morse ${config.sirenMaxHz} Hz`
+                    : `${config.sirenMinHz}–${config.sirenMaxHz} Hz`}{' '}
+                  · Écran{' '}
+                  {config.screenMorseEnabled ? `Morse ${config.morseDotMs}ms` : `${config.screenFlashHz} Hz`} · Torche{' '}
+                  {config.torchMorseEnabled || (config.syncTorchWithScreen && config.screenMorseEnabled)
+                    ? 'Morse'
+                    : `${effectiveTorchHz} Hz`}
                 </p>
               </div>
             </div>
@@ -236,6 +248,16 @@ export const AlarmControlDeck: React.FC<AlarmControlDeckProps> = ({
                   Comment utiliser alerte
                 </button>
               </div>
+
+              <button
+                type="button"
+                onClick={onOpenDecoder}
+                style={{ borderColor: theme.hex, color: theme.hex }}
+                className="flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-xl border-2 bg-[#0B0D11] px-4 py-2.5 text-sm font-bold transition-colors hover:bg-zinc-900 whitespace-nowrap"
+              >
+                <Camera className="h-4 w-4" />
+                <span>Décodeur lumineux (Morse caméra)</span>
+              </button>
             </div>
           </div>
 
@@ -247,14 +269,20 @@ export const AlarmControlDeck: React.FC<AlarmControlDeckProps> = ({
                 <span>Écran</span>
               </div>
               <p className="mt-1 font-mono tabular-nums text-sm font-bold text-white">
-                {config.screenFlashEnabled ? `${config.screenFlashHz} Hz` : 'Inactif'}
+                {!config.screenFlashEnabled
+                  ? 'Inactif'
+                  : config.screenMorseEnabled
+                    ? 'Morse'
+                    : `${config.screenFlashHz} Hz`}
               </p>
               <p className="mt-0.5 text-[11px] text-zinc-400 truncate">
-                {config.screenColorMode === 'color-white'
-                  ? `${theme.shortLabel} / Blanc`
-                  : config.screenColorMode === 'color-black'
-                    ? `${theme.shortLabel} / Noir`
-                    : `${theme.shortLabel} fixe`}
+                {config.screenMorseEnabled
+                  ? `${config.morseDotMs} ms/point`
+                  : config.screenColorMode === 'color-white'
+                    ? `${theme.shortLabel} / Blanc`
+                    : config.screenColorMode === 'color-black'
+                      ? `${theme.shortLabel} / Noir`
+                      : `${theme.shortLabel} fixe`}
               </p>
             </div>
 
@@ -264,10 +292,15 @@ export const AlarmControlDeck: React.FC<AlarmControlDeckProps> = ({
                 <span>Flash LED</span>
               </div>
               <p className="mt-1 font-mono tabular-nums text-sm font-bold text-white">
-                {config.torchEnabled ? `${effectiveTorchHz} Hz` : 'Inactif'}
+                {!config.torchEnabled
+                  ? 'Inactif'
+                  : config.torchMorseEnabled ||
+                      (config.syncTorchWithScreen && config.screenMorseEnabled)
+                    ? 'Morse'
+                    : `${effectiveTorchHz} Hz`}
               </p>
               <p className="mt-0.5 text-[11px] text-zinc-400 truncate">
-                {config.syncTorchWithScreen ? 'Synchro écran' : 'Dédiée'}
+                {config.syncTorchWithScreen ? 'Synchro écran' : config.torchMorseEnabled ? 'Code Morse' : 'Dédiée'}
               </p>
             </div>
 
@@ -304,14 +337,18 @@ export const AlarmControlDeck: React.FC<AlarmControlDeckProps> = ({
           <div className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
               <span className="font-medium text-zinc-300">
-                Signal : {WAVEFORM_LABELS[config.sirenWaveform]} · {config.sirenSweepDurationSec} s
+                {config.sirenMorseEnabled
+                  ? `Morse · ${config.sirenMaxHz} Hz`
+                  : `Signal : ${WAVEFORM_LABELS[config.sirenWaveform]} · ${config.sirenSweepDurationSec} s`}
               </span>
               <span
                 className="font-mono tabular-nums font-semibold"
                 style={{ color: theme.hex }}
               >
                 {config.sirenEnabled
-                  ? `${config.sirenMinHz} Hz → ${config.sirenMaxHz} Hz`
+                  ? config.sirenMorseEnabled
+                    ? `Haute seule · ${config.sirenMaxHz} Hz`
+                    : `${config.sirenMinHz} Hz → ${config.sirenMaxHz} Hz`
                   : 'Sirène coupée'}
               </span>
             </div>

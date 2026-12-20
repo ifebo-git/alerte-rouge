@@ -1,3 +1,5 @@
+import { MorseStep } from './morseCode';
+
 export interface TorchStartResult {
   supported: boolean;
   error: string | null;
@@ -7,6 +9,8 @@ export class TorchEngine {
   private stream: MediaStream | null = null;
   private track: MediaStreamTrack | null = null;
   private timerId: number | null = null;
+  private timeoutId: number | null = null;
+  private runId = 0;
   private isOn = false;
   private supported = false;
 
@@ -15,12 +19,64 @@ export class TorchEngine {
     onPhaseChange?: (torchOn: boolean) => void
   ): Promise<TorchStartResult> {
     await this.stop();
+    const myRunId = this.runId;
 
     const safeHz = Math.max(0.5, Math.min(20, hz));
     const halfPeriodMs = Math.max(25, Math.round(1000 / (safeHz * 2)));
 
+    const init = await this.openTorchTrack();
+    if (myRunId !== this.runId) {
+      this.releaseStream();
+      return { supported: false, error: null };
+    }
+    if (init.supported) {
+      this.timerId = window.setInterval(() => {
+        this.isOn = !this.isOn;
+        onPhaseChange?.(this.isOn);
+        this.applyHardwareTorch(this.isOn);
+      }, halfPeriodMs);
+      return init;
+    }
+
+    this.startSimulatedLoop(halfPeriodMs, onPhaseChange);
+    return init;
+  }
+
+  public async startMorse(
+    steps: MorseStep[],
+    onPhaseChange?: (torchOn: boolean) => void
+  ): Promise<TorchStartResult> {
+    await this.stop();
+    const myRunId = this.runId;
+    if (!steps.length) {
+      return { supported: false, error: null };
+    }
+
+    const init = await this.openTorchTrack();
+    if (myRunId !== this.runId) {
+      this.releaseStream();
+      return { supported: false, error: null };
+    }
+    let idx = 0;
+
+    const runStep = () => {
+      if (myRunId !== this.runId) return;
+      const step = steps[idx % steps.length];
+      idx += 1;
+      this.isOn = step.on;
+      onPhaseChange?.(step.on);
+      if (init.supported) {
+        this.applyHardwareTorch(step.on);
+      }
+      this.timeoutId = window.setTimeout(runStep, step.durationMs);
+    };
+
+    runStep();
+    return init;
+  }
+
+  private async openTorchTrack(): Promise<TorchStartResult> {
     if (!navigator.mediaDevices?.getUserMedia) {
-      this.startSimulatedLoop(halfPeriodMs, onPhaseChange);
       return {
         supported: false,
         error: "API caméra non disponible sur ce navigateur (simulation visuelle active).",
@@ -37,7 +93,7 @@ export class TorchEngine {
 
       const videoTracks = this.stream.getVideoTracks();
       if (!videoTracks.length) {
-        this.startSimulatedLoop(halfPeriodMs, onPhaseChange);
+        this.releaseStream();
         return {
           supported: false,
           error: "Aucune caméra arrière détectée (simulation visuelle active).",
@@ -51,38 +107,32 @@ export class TorchEngine {
 
       if (capabilities.torch) {
         this.supported = true;
-        this.timerId = window.setInterval(() => {
-          this.isOn = !this.isOn;
-          onPhaseChange?.(this.isOn);
-          if (this.track) {
-            void this.track
-              .applyConstraints({
-                advanced: [{ torch: this.isOn } as MediaTrackConstraintSet],
-              })
-              .catch(() => {
-                // Ignore transient frame constraint errors during rapid strobing
-              });
-          }
-        }, halfPeriodMs);
-
         return { supported: true, error: null };
-      } else {
-        // Release camera if torch capability isn't exposed by browser/device
-        this.releaseStream();
-        this.startSimulatedLoop(halfPeriodMs, onPhaseChange);
-        return {
-          supported: false,
-          error: "Flash LED (torch) non exposé par cet appareil/navigateur — utilisez l'APK Android natif.",
-        };
       }
+
+      this.releaseStream();
+      return {
+        supported: false,
+        error: "Flash LED (torch) non exposé par cet appareil/navigateur — utilisez l'APK Android natif.",
+      };
     } catch {
       this.releaseStream();
-      this.startSimulatedLoop(halfPeriodMs, onPhaseChange);
       return {
         supported: false,
         error: "Permission caméra refusée ou appareil sans flash LED (simulation active).",
       };
     }
+  }
+
+  private applyHardwareTorch(on: boolean) {
+    if (!this.track || !this.supported) return;
+    void this.track
+      .applyConstraints({
+        advanced: [{ torch: on } as MediaTrackConstraintSet],
+      })
+      .catch(() => {
+        // Ignore transient frame constraint errors during rapid strobing
+      });
   }
 
   private startSimulatedLoop(halfPeriodMs: number, onPhaseChange?: (torchOn: boolean) => void) {
@@ -111,9 +161,14 @@ export class TorchEngine {
   }
 
   public async stop() {
+    this.runId += 1;
     if (this.timerId !== null) {
       clearInterval(this.timerId);
       this.timerId = null;
+    }
+    if (this.timeoutId !== null) {
+      clearTimeout(this.timeoutId);
+      this.timeoutId = null;
     }
     this.isOn = false;
     this.releaseStream();

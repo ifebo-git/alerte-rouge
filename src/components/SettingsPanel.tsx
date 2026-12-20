@@ -8,6 +8,7 @@ import {
   AUTO_ACK_OPTIONS,
   createDefaultAlarmConfig,
   DEFAULT_INITIAL_VOLUMES,
+  MORSE_DOT_OPTIONS,
   SCREEN_HZ_OPTIONS,
   ScreenColorMode,
   SIREN_DURATION_OPTIONS,
@@ -20,6 +21,7 @@ import {
   VibrationType,
   VolumeChannels,
 } from '../types/alarm';
+import { textToMorseDisplay } from '../utils/morseCode';
 
 interface SettingsPanelProps {
   selectedAlarmId: AlarmId;
@@ -218,13 +220,44 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               </label>
               <select
                 id="screen-hz"
-                value={config.screenFlashHz}
-                onChange={(e) => update('screenFlashHz', Number(e.target.value))}
+                value={config.screenMorseEnabled ? -1 : config.screenFlashHz}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  if (val === -1) {
+                    onChangeConfig({ ...config, screenMorseEnabled: true });
+                  } else {
+                    onChangeConfig({
+                      ...config,
+                      screenMorseEnabled: false,
+                      screenFlashHz: val,
+                    });
+                  }
+                }}
+                disabled={!config.screenFlashEnabled}
                 className={selectClass}
               >
                 {SCREEN_HZ_OPTIONS.map((hz) => (
                   <option key={hz} value={hz}>
                     {hz} Hz
+                  </option>
+                ))}
+                <option value={-1}>Code Morse (message)</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="morse-dot-ms" className="block text-xs font-medium text-zinc-300">
+                Vitesse du code Morse
+              </label>
+              <select
+                id="morse-dot-ms"
+                value={config.morseDotMs}
+                onChange={(e) => update('morseDotMs', Number(e.target.value))}
+                className={selectClass}
+              >
+                {MORSE_DOT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
                   </option>
                 ))}
               </select>
@@ -322,6 +355,19 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               </select>
             </div>
           </div>
+
+          {/* Aperçu Code Morse du message */}
+          <div className="rounded-xl border border-zinc-800/80 bg-[#0B0D11] p-3.5">
+            <p className="text-[11px] font-semibold text-zinc-400">
+              Aperçu code Morse du message (« {config.alertText || theme.defaultMessage} »)
+            </p>
+            <p
+              className="mt-1 font-mono text-sm font-bold tracking-widest break-words"
+              style={{ color: theme.hex }}
+            >
+              {textToMorseDisplay(config.alertText || theme.defaultMessage) || '··· ——— ···'}
+            </p>
+          </div>
         </section>
       )}
 
@@ -350,6 +396,22 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               </div>
 
               <div>
+                <label htmlFor="siren-mode" className="block text-xs font-medium text-zinc-300">
+                  Mode sirène
+                </label>
+                <select
+                  id="siren-mode"
+                  value={config.sirenMorseEnabled ? 'morse' : 'sweep'}
+                  onChange={(e) => update('sirenMorseEnabled', e.target.value === 'morse')}
+                  disabled={!config.sirenEnabled}
+                  className={selectClass}
+                >
+                  <option value="sweep">Fréquence alternée (normale)</option>
+                  <option value="morse">Code Morse (fréquence haute uniquement)</option>
+                </select>
+              </div>
+
+              <div>
                 <label htmlFor="siren-waveform" className="block text-xs font-medium text-zinc-300">
                   Forme du signal sonore
                 </label>
@@ -357,6 +419,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   id="siren-waveform"
                   value={config.sirenWaveform}
                   onChange={(e) => update('sirenWaveform', e.target.value as SirenWaveform)}
+                  disabled={!config.sirenEnabled || config.sirenMorseEnabled}
                   className={selectClass}
                 >
                   <option value="sawtooth-up">Dent de scie croissante</option>
@@ -376,6 +439,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   id="siren-min-hz"
                   value={config.sirenMinHz}
                   onChange={(e) => handleMinHzChange(Number(e.target.value))}
+                  disabled={!config.sirenEnabled || config.sirenMorseEnabled}
                   className={selectClass}
                 >
                   {SIREN_FREQ_OPTIONS.filter((f) => f < 7000).map((f) => (
@@ -388,12 +452,15 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
               <div>
                 <label htmlFor="siren-max-hz" className="block text-xs font-medium text-zinc-300">
-                  Fréquence haute (&gt; {config.sirenMinHz} Hz, max 7000)
+                  {config.sirenMorseEnabled
+                    ? 'Fréquence d’émission Morse (haute)'
+                    : `Fréquence haute (> ${config.sirenMinHz} Hz, max 7000)`}
                 </label>
                 <select
                   id="siren-max-hz"
                   value={config.sirenMaxHz}
                   onChange={(e) => update('sirenMaxHz', Number(e.target.value))}
+                  disabled={!config.sirenEnabled}
                   className={selectClass}
                 >
                   {validMaxOptions.map((f) => (
@@ -412,6 +479,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   id="siren-duration"
                   value={config.sirenSweepDurationSec}
                   onChange={(e) => update('sirenSweepDurationSec', Number(e.target.value))}
+                  disabled={!config.sirenEnabled || config.sirenMorseEnabled}
                   className={selectClass}
                 >
                   {SIREN_DURATION_OPTIONS.map((sec) => (
@@ -421,6 +489,27 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   ))}
                 </select>
               </div>
+
+              {config.sirenMorseEnabled && (
+                <div>
+                  <label htmlFor="siren-morse-speed" className="block text-xs font-medium text-zinc-300">
+                    Vitesse du code Morse (partagée)
+                  </label>
+                  <select
+                    id="siren-morse-speed"
+                    value={config.morseDotMs}
+                    onChange={(e) => update('morseDotMs', Number(e.target.value))}
+                    disabled={!config.sirenEnabled}
+                    className={selectClass}
+                  >
+                    {MORSE_DOT_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div>
                 <label htmlFor="siren-volume" className="block text-xs font-medium text-zinc-300">
@@ -485,6 +574,20 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 </select>
               </div>
             </div>
+
+            {config.sirenMorseEnabled && (
+              <div className="rounded-xl border border-zinc-800/80 bg-[#0B0D11] p-3.5">
+                <p className="text-[11px] font-semibold text-zinc-400">
+                  Séquence Morse émise à {config.sirenMaxHz} Hz (« {config.alertText || theme.defaultMessage} »)
+                </p>
+                <p
+                  className="mt-1 font-mono text-sm font-bold tracking-widest break-words"
+                  style={{ color: theme.hex }}
+                >
+                  {textToMorseDisplay(config.alertText || theme.defaultMessage) || '··· ——— ···'}
+                </p>
+              </div>
+            )}
           </section>
 
           <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6">
@@ -587,9 +690,45 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 <option value="pulse-slow">Pulsations lentes</option>
                 <option value="sos">SOS (· · · — — — · · ·)</option>
                 <option value="double-beat">Double battement</option>
+                <option value="morse">Code Morse (message)</option>
               </select>
             </div>
+
+            {config.vibrationType === 'morse' && (
+              <div className="sm:col-span-2">
+                <label htmlFor="vib-morse-speed" className="block text-xs font-medium text-zinc-300">
+                  Vitesse du code Morse (partagée)
+                </label>
+                <select
+                  id="vib-morse-speed"
+                  value={config.morseDotMs}
+                  onChange={(e) => update('morseDotMs', Number(e.target.value))}
+                  disabled={!config.vibrationEnabled}
+                  className={selectClass}
+                >
+                  {MORSE_DOT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
+
+          {config.vibrationType === 'morse' && (
+            <div className="rounded-xl border border-zinc-800/80 bg-[#0B0D11] p-3.5">
+              <p className="text-[11px] font-semibold text-zinc-400">
+                Séquence Morse vibrée (« {config.alertText || theme.defaultMessage} »)
+              </p>
+              <p
+                className="mt-1 font-mono text-sm font-bold tracking-widest break-words"
+                style={{ color: theme.hex }}
+              >
+                {textToMorseDisplay(config.alertText || theme.defaultMessage) || '··· ——— ···'}
+              </p>
+            </div>
+          )}
         </section>
       )}
 
@@ -600,7 +739,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             Flash appareil photo — {theme.label}
           </h3>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="torch-enabled" className="block text-xs font-medium text-zinc-300">
                 Flash LED
@@ -627,7 +766,11 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 disabled={!config.torchEnabled}
                 className={selectClass}
               >
-                <option value="yes">Oui ({config.screenFlashHz} Hz)</option>
+                <option value="yes">
+                  {config.screenMorseEnabled
+                    ? 'Oui (suit le Code Morse écran)'
+                    : `Oui (${config.screenFlashHz} Hz)`}
+                </option>
                 <option value="no">Non (dédiée)</option>
               </select>
             </div>
@@ -638,8 +781,27 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               </label>
               <select
                 id="torch-hz"
-                value={config.syncTorchWithScreen ? config.screenFlashHz : config.torchFlashHz}
-                onChange={(e) => update('torchFlashHz', Number(e.target.value))}
+                value={
+                  config.syncTorchWithScreen
+                    ? config.screenMorseEnabled
+                      ? -1
+                      : config.screenFlashHz
+                    : config.torchMorseEnabled
+                      ? -1
+                      : config.torchFlashHz
+                }
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  if (val === -1) {
+                    onChangeConfig({ ...config, torchMorseEnabled: true });
+                  } else {
+                    onChangeConfig({
+                      ...config,
+                      torchMorseEnabled: false,
+                      torchFlashHz: val,
+                    });
+                  }
+                }}
                 disabled={!config.torchEnabled || config.syncTorchWithScreen}
                 className={selectClass}
               >
@@ -648,9 +810,44 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     {hz} Hz
                   </option>
                 ))}
+                <option value={-1}>Code Morse (message)</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="torch-morse-speed" className="block text-xs font-medium text-zinc-300">
+                Vitesse du code Morse (partagée)
+              </label>
+              <select
+                id="torch-morse-speed"
+                value={config.morseDotMs}
+                onChange={(e) => update('morseDotMs', Number(e.target.value))}
+                disabled={!config.torchEnabled}
+                className={selectClass}
+              >
+                {MORSE_DOT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
+
+          {(config.torchMorseEnabled ||
+            (config.syncTorchWithScreen && config.screenMorseEnabled)) && (
+            <div className="rounded-xl border border-zinc-800/80 bg-[#0B0D11] p-3.5">
+              <p className="text-[11px] font-semibold text-zinc-400">
+                Séquence Morse émise par le flash (« {config.alertText || theme.defaultMessage} »)
+              </p>
+              <p
+                className="mt-1 font-mono text-sm font-bold tracking-widest break-words"
+                style={{ color: theme.hex }}
+              >
+                {textToMorseDisplay(config.alertText || theme.defaultMessage) || '··· ——— ···'}
+              </p>
+            </div>
+          )}
         </section>
       )}
     </div>

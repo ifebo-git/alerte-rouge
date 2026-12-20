@@ -121,6 +121,94 @@ class SirenAudioEngine {
         }
     }
 
+    fun startMorse(
+        highHz: Int = 7000,
+        message: String = "SOS",
+        dotMs: Int = 200,
+        volumePercent: Int = 100
+    ) {
+        stop()
+
+        val safeHighHz = highHz.coerceIn(50, 7000).toDouble()
+        val steps = MorseCodec.buildSchedule(message, dotMs)
+        if (steps.isEmpty()) return
+
+        val sampleRate = AudioTrack.getNativeOutputSampleRate(AudioManager.STREAM_ALARM)
+            .coerceIn(44100, 48000)
+        val bufferSamples = 1024
+        val minBufBytes = AudioTrack.getMinBufferSize(
+            sampleRate,
+            AudioFormat.CHANNEL_OUT_MONO,
+            AudioFormat.ENCODING_PCM_16BIT
+        ).coerceAtLeast(bufferSamples * 2)
+
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(sampleRate)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build()
+            )
+            .setBufferSizeInBytes(minBufBytes)
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .build()
+
+        audioTrack = track
+        track.play()
+
+        val normalizedVol = volumePercent.coerceIn(10, 100) / 100.0
+        val gain = normalizedVol.pow(1.5) * 0.90
+        val fadeSamples = (sampleRate * 0.006).toLong().coerceAtLeast(1L)
+
+        // Precompute step boundaries in samples so Morse timing stays exact
+        val stepSampleCounts = steps.map { step ->
+            (step.durationMs.coerceAtLeast(20L) / 1000.0 * sampleRate).toLong().coerceAtLeast(1L)
+        }
+
+        job = CoroutineScope(Dispatchers.Default).launch {
+            val pcm = ShortArray(bufferSamples)
+            var phase = 0.0
+            var stepIdx = 0
+            var stepOffset = 0L
+            var env = 0.0
+
+            while (isActive) {
+                for (i in pcm.indices) {
+                    val step = steps[stepIdx]
+                    val targetEnv = if (step.on) 1.0 else 0.0
+                    val rampStep = 1.0 / fadeSamples.toDouble()
+                    env = when {
+                        env < targetEnv -> (env + rampStep).coerceAtMost(1.0)
+                        env > targetEnv -> (env - rampStep).coerceAtLeast(0.0)
+                        else -> env
+                    }
+
+                    // Fréquence haute uniquement (porteuse sinusoïdale pure)
+                    phase += 2.0 * PI * safeHighHz / sampleRate
+                    if (phase >= 2.0 * PI) phase -= 2.0 * PI
+
+                    val sampleVal = sin(phase) * gain * env
+                    pcm[i] = (sampleVal * Short.MAX_VALUE).toInt()
+                        .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+
+                    stepOffset++
+                    if (stepOffset >= stepSampleCounts[stepIdx]) {
+                        stepOffset = 0L
+                        stepIdx = (stepIdx + 1) % steps.size
+                    }
+                }
+                track.write(pcm, 0, pcm.size)
+            }
+        }
+    }
+
     fun stop() {
         job?.cancel()
         job = null

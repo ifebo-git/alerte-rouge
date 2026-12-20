@@ -49,6 +49,12 @@
             android:turnScreenOn="true"
             android:theme="@style/Theme.AlerteRouge.Fullscreen" />
 
+        <!-- Décodeur lumineux Morse via caméra arrière -->
+        <activity
+            android:name=".MorseDecoderActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
         <!-- Point d'entrée pour Samsung Modes & Routines, Raccourcis et Deep Links -->
         <activity
             android:name=".RoutineTriggerActivity"

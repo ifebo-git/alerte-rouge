@@ -1,10 +1,12 @@
 import { SirenWaveform } from '../types/alarm';
+import { MorseStep } from './morseCode';
 
 export class SirenEngine {
   private ctx: AudioContext | null = null;
   private oscPrimary: OscillatorNode | null = null;
   private gainNode: GainNode | null = null;
   private rafId: number | null = null;
+  private morseTimeoutId: number | null = null;
   private running = false;
   private startTime = 0;
   private lastRandomJump = 0;
@@ -122,11 +124,76 @@ export class SirenEngine {
     this.rafId = requestAnimationFrame(tick);
   }
 
+  public startMorse(
+    options: {
+      highHz: number;
+      volume?: number;
+      steps: MorseStep[];
+    },
+    onFrequencyUpdate?: (hz: number) => void
+  ) {
+    this.stop();
+    if (!options.steps.length) return;
+
+    const safeHigh = Math.max(50, Math.min(7000, options.highHz));
+    const rawVol = Math.max(0.05, Math.min(1.0, options.volume ?? 1.0));
+    this.volume = Math.pow(rawVol, 1.5);
+    this.onFrequencyUpdate = onFrequencyUpdate;
+
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+
+    this.ctx = new AudioCtx();
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+    }
+
+    this.gainNode = this.ctx.createGain();
+    this.gainNode.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+
+    // Code Morse sonore : uniquement la fréquence haute (porteuse sinusoïdale pure)
+    this.oscPrimary = this.ctx.createOscillator();
+    this.oscPrimary.type = 'sine';
+    this.oscPrimary.frequency.setValueAtTime(safeHigh, this.ctx.currentTime);
+
+    this.oscPrimary.connect(this.gainNode);
+    this.gainNode.connect(this.ctx.destination);
+    this.oscPrimary.start();
+
+    this.running = true;
+    let stepIdx = 0;
+
+    const runStep = () => {
+      if (!this.running || !this.ctx || !this.gainNode) return;
+      const step = options.steps[stepIdx % options.steps.length];
+      stepIdx += 1;
+
+      const t = this.ctx.currentTime;
+      const targetGain = step.on ? this.volume : 0.0001;
+      this.gainNode.gain.cancelScheduledValues(t);
+      this.gainNode.gain.setTargetAtTime(targetGain, t, 0.005);
+
+      if (this.onFrequencyUpdate) {
+        this.onFrequencyUpdate(step.on ? safeHigh : 0);
+      }
+
+      this.morseTimeoutId = window.setTimeout(runStep, step.durationMs);
+    };
+
+    runStep();
+  }
+
   public stop() {
     this.running = false;
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
+    }
+    if (this.morseTimeoutId !== null) {
+      clearTimeout(this.morseTimeoutId);
+      this.morseTimeoutId = null;
     }
 
     try {

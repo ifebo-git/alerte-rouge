@@ -205,6 +205,21 @@
                 app:cornerRadius="14dp"
                 app:strokeWidth="1.5dp" />
 
+            <!-- 1 bouton Décodeur lumineux (Morse caméra) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOpenDecoderScreen"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="12dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Décodeur lumineux (Morse caméra)"
+                android:textAllCaps="false"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                app:cornerRadius="14dp"
+                app:strokeWidth="1.5dp" />
+
         </LinearLayout>
     </ScrollView>
 
@@ -432,6 +447,22 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
+                        android:text="Vitesse du code Morse (partagée)"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spMorseSpeed"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
                         android:text="Alternance couleur"
                         android:textColor="#CBD5E1"
                         android:textSize="13sp" />
@@ -529,6 +560,34 @@
                         android:background="@drawable/bg_spinner_dropdown"
                         android:popupBackground="#1A202E"
                         android:spinnerMode="dropdown" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_panel_card"
+                        android:orientation="vertical"
+                        android:padding="12dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Aperçu code Morse du message"
+                            android:textColor="#94A3B8"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/tvMorsePreview"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="monospace"
+                            android:letterSpacing="0.1"
+                            android:text="·— ·—·· · ·—· — ·"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <!-- SOUS-ÉCRAN 2 : SIRÈNE -->
@@ -547,6 +606,22 @@
                         android:textSize="13sp" />
                     <Spinner
                         android:id="@+id/spSirenEnabled"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Mode sirène"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spSirenMorse"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
                         android:layout_marginTop="4dp"

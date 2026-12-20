@@ -10,6 +10,8 @@ import vibrationControllerKt from '../../android/app/src/main/java/com/alerte/ur
 import alarmActivityKt from '../../android/app/src/main/java/com/alerte/urgence/AlarmActivity.kt?raw';
 import routineTriggerActivityKt from '../../android/app/src/main/java/com/alerte/urgence/RoutineTriggerActivity.kt?raw';
 import mainActivityKt from '../../android/app/src/main/java/com/alerte/urgence/MainActivity.kt?raw';
+import morseCodecKt from '../../android/app/src/main/java/com/alerte/urgence/MorseCodec.kt?raw';
+import morseDecoderActivityKt from '../../android/app/src/main/java/com/alerte/urgence/MorseDecoderActivity.kt?raw';
 import icAlarmExclamationXml from '../../android/app/src/main/res/drawable/ic_alarm_exclamation.xml?raw';
 import icArrowDropDownXml from '../../android/app/src/main/res/drawable/ic_arrow_drop_down.xml?raw';
 import bgSpinnerDropdownXml from '../../android/app/src/main/res/drawable/bg_spinner_dropdown.xml?raw';
@@ -18,6 +20,7 @@ import icLauncherXml from '../../android/app/src/main/res/mipmap-anydpi-v26/ic_l
 import icLauncherRoundXml from '../../android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml?raw';
 import activityAlarmXml from '../../android/app/src/main/res/layout/activity_alarm.xml?raw';
 import activityMainXml from '../../android/app/src/main/res/layout/activity_main.xml?raw';
+import activityMorseDecoderXml from '../../android/app/src/main/res/layout/activity_morse_decoder.xml?raw';
 import spinnerItemXml from '../../android/app/src/main/res/layout/spinner_item.xml?raw';
 import spinnerDropdownItemXml from '../../android/app/src/main/res/layout/spinner_dropdown_item.xml?raw';
 import shortcutsXml from '../../android/app/src/main/res/xml/shortcuts.xml?raw';
@@ -100,6 +103,18 @@ export function generateAndroidProjectFiles(config: AlarmConfig): AndroidSourceF
       content: volumeOverrideManagerKt,
     },
     {
+      path: 'app/src/main/java/com/alerte/urgence/MorseCodec.kt',
+      language: 'kotlin',
+      description: 'Encodeur et décodeur optique de code Morse (flash ↔ lettres).',
+      content: morseCodecKt,
+    },
+    {
+      path: 'app/src/main/java/com/alerte/urgence/MorseDecoderActivity.kt',
+      language: 'kotlin',
+      description: 'Activité caméra arrière détectant les flashs lumineux et affichant les lettres Morse.',
+      content: morseDecoderActivityKt,
+    },
+    {
       path: 'app/src/main/res/layout/activity_main.xml',
       language: 'xml',
       description: 'Mise en page complète à menus déroulants + guide Samsung Routines & « Merci Papout\' ».',
@@ -110,6 +125,12 @@ export function generateAndroidProjectFiles(config: AlarmConfig): AndroidSourceF
       language: 'xml',
       description: 'Interface plein écran avec texte adaptatif orientable et bouton ACQUITTER.',
       content: activityAlarmXml,
+    },
+    {
+      path: 'app/src/main/res/layout/activity_morse_decoder.xml',
+      language: 'xml',
+      description: 'Interface du décodeur lumineux Morse via la caméra.',
+      content: activityMorseDecoderXml,
     },
     {
       path: 'app/src/main/res/layout/spinner_item.xml',
