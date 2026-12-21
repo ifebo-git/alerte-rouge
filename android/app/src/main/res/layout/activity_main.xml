@@ -22,7 +22,6 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <!-- Icône Alerte Rouge + Titre -->
             <ImageView
                 android:id="@+id/ivAppLogo"
                 android:layout_width="80dp"
@@ -51,7 +50,7 @@
                 android:textColor="#94A3B8"
                 android:textSize="13sp" />
 
-            <!-- 5 Boutons choix de la couleur de l'alerte -->
+            <!-- Boutons dynamiques des alarmes actives (jusqu'à 10) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -61,6 +60,7 @@
                 android:padding="14dp">
 
                 <TextView
+                    android:id="@+id/tvActiveAlarmsHeader"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Choix de la couleur de l'alerte"
@@ -69,99 +69,13 @@
                     android:textStyle="bold" />
 
                 <LinearLayout
+                    android:id="@+id/llActiveAlarmButtons"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnProfileJaune"
-                        android:layout_width="0dp"
-                        android:layout_height="50dp"
-                        android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:padding="0dp"
-                        android:text="Jaune"
-                        android:textAllCaps="false"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        app:cornerRadius="12dp"
-                        app:strokeWidth="1.5dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnProfileOrange"
-                        android:layout_width="0dp"
-                        android:layout_height="50dp"
-                        android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:padding="0dp"
-                        android:text="Orange"
-                        android:textAllCaps="false"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        app:cornerRadius="12dp"
-                        app:strokeWidth="1.5dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnProfileRouge"
-                        android:layout_width="0dp"
-                        android:layout_height="50dp"
-                        android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:padding="0dp"
-                        android:text="Rouge"
-                        android:textAllCaps="false"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        app:cornerRadius="12dp"
-                        app:strokeWidth="1.5dp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnProfileMagenta"
-                        android:layout_width="0dp"
-                        android:layout_height="50dp"
-                        android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:padding="0dp"
-                        android:text="Magenta"
-                        android:textAllCaps="false"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        app:cornerRadius="12dp"
-                        app:strokeWidth="1.5dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnProfileBleue"
-                        android:layout_width="0dp"
-                        android:layout_height="50dp"
-                        android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:padding="0dp"
-                        android:text="Bleue"
-                        android:textAllCaps="false"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        app:cornerRadius="12dp"
-                        app:strokeWidth="1.5dp" />
-                </LinearLayout>
+                    android:orientation="vertical" />
             </LinearLayout>
 
-            <!-- 1 bouton Déclencher alarme -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTriggerAlarm"
                 android:layout_width="match_parent"
@@ -175,7 +89,6 @@
                 android:textStyle="bold"
                 app:cornerRadius="14dp" />
 
-            <!-- 1 bouton Paramètres alarme -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnOpenSettingsScreen"
                 android:layout_width="match_parent"
@@ -190,7 +103,6 @@
                 app:cornerRadius="14dp"
                 app:strokeWidth="1.5dp" />
 
-            <!-- 1 bouton Comment utiliser alerte -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnOpenGuideScreen"
                 android:layout_width="match_parent"
@@ -205,7 +117,6 @@
                 app:cornerRadius="14dp"
                 app:strokeWidth="1.5dp" />
 
-            <!-- 1 bouton Décodeur lumineux (Morse caméra) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnOpenDecoderScreen"
                 android:layout_width="match_parent"
@@ -224,7 +135,7 @@
     </ScrollView>
 
     <!-- ========================================================= -->
-    <!-- 2. AFFICHAGE SECONDAIRE (PARAMÈTRES DE L'ALARME CHOISIE)  -->
+    <!-- 2. AFFICHAGE SECONDAIRE (PARAMÈTRES DES 10 ALARMES)       -->
     <!-- ========================================================= -->
     <LinearLayout
         android:id="@+id/screenSettings"
@@ -233,27 +144,27 @@
         android:orientation="vertical"
         android:visibility="gone">
 
-        <!-- Barre supérieure avec Retour + Alarme sélectionnée + Tester -->
+        <!-- Barre supérieure : Retour + Titre + Import/Export + Tester -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="#12151C"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="14dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="14dp"
-            android:paddingBottom="12dp">
+            android:paddingStart="12dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="8dp">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnBackFromSettings"
                 android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_height="42dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:minWidth="0dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 android:text="← Retour"
                 android:textAllCaps="false"
                 android:textColor="#F8FAFC"
@@ -266,59 +177,87 @@
                 android:id="@+id/tvSettingsTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_marginEnd="8dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Alarme Rouge"
+                android:text="Rouge"
                 android:textColor="#FFFFFF"
-                android:textSize="17sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnImportExport"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:layout_marginEnd="6dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="Code"
+                android:textAllCaps="false"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                app:cornerRadius="10dp"
+                app:strokeWidth="1.5dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTestFromSettings"
                 android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_height="42dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:minWidth="0dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 android:text="Tester"
                 android:textAllCaps="false"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 android:textStyle="bold"
                 app:cornerRadius="10dp" />
         </LinearLayout>
 
-        <!-- 4 Boutons : Écran, Sirène, Vibreur, Flash -->
+        <!-- Sélecteur des 10 alarmes + 6 onglets -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="#0F1218"
             android:orientation="vertical"
-            android:paddingStart="14dp"
-            android:paddingTop="10dp"
-            android:paddingEnd="14dp"
-            android:paddingBottom="12dp">
+            android:paddingStart="12dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="10dp">
 
+            <Spinner
+                android:id="@+id/spSettingsAlarm"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="@drawable/bg_spinner_dropdown"
+                android:popupBackground="#1A202E"
+                android:spinnerMode="dropdown" />
+
+            <!-- Ligne 1 : Écran, Sirène, Vibreur -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnTabScreen"
                     android:layout_width="0dp"
-                    android:layout_height="48dp"
+                    android:layout_height="46dp"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
+                    android:padding="0dp"
                     android:text="Écran"
                     android:textAllCaps="false"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     app:cornerRadius="12dp"
                     app:strokeWidth="1.5dp" />
@@ -326,18 +265,36 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnTabSiren"
                     android:layout_width="0dp"
-                    android:layout_height="48dp"
+                    android:layout_height="46dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
+                    android:padding="0dp"
                     android:text="Sirène"
                     android:textAllCaps="false"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="12dp"
+                    app:strokeWidth="1.5dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTabVibration"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    android:text="Vibreur"
+                    android:textAllCaps="false"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     app:cornerRadius="12dp"
                     app:strokeWidth="1.5dp" />
             </LinearLayout>
 
+            <!-- Ligne 2 : Flash, Morse, Acquitt. -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -345,51 +302,52 @@
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTabVibration"
+                    android:id="@+id/btnTabFlash"
                     android:layout_width="0dp"
-                    android:layout_height="48dp"
+                    android:layout_height="46dp"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="Vibreur"
+                    android:padding="0dp"
+                    android:text="Flash"
                     android:textAllCaps="false"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     app:cornerRadius="12dp"
                     app:strokeWidth="1.5dp" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTabFlash"
+                    android:id="@+id/btnTabMorse"
                     android:layout_width="0dp"
-                    android:layout_height="48dp"
+                    android:layout_height="46dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="Flash"
+                    android:padding="0dp"
+                    android:text="Morse"
                     android:textAllCaps="false"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="12dp"
+                    app:strokeWidth="1.5dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTabAutoAck"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    android:text="Acquitt."
+                    android:textAllCaps="false"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     app:cornerRadius="12dp"
                     app:strokeWidth="1.5dp" />
             </LinearLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="Délai acquittement automatique (10 s à 5 min)"
-                android:textColor="#CBD5E1"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-            <Spinner
-                android:id="@+id/spAutoAckSeconds"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="4dp"
-                android:background="@drawable/bg_spinner_dropdown"
-                android:popupBackground="#1A202E"
-                android:spinnerMode="dropdown" />
         </LinearLayout>
 
         <!-- Contenu déroulant de la catégorie sélectionnée -->
@@ -436,22 +394,6 @@
                         android:textSize="13sp" />
                     <Spinner
                         android:id="@+id/spScreenHz"
-                        android:layout_width="match_parent"
-                        android:layout_height="50dp"
-                        android:layout_marginTop="4dp"
-                        android:background="@drawable/bg_spinner_dropdown"
-                        android:popupBackground="#1A202E"
-                        android:spinnerMode="dropdown" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:text="Vitesse du code Morse (partagée)"
-                        android:textColor="#CBD5E1"
-                        android:textSize="13sp" />
-                    <Spinner
-                        android:id="@+id/spMorseSpeed"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
                         android:layout_marginTop="4dp"
@@ -560,34 +502,6 @@
                         android:background="@drawable/bg_spinner_dropdown"
                         android:popupBackground="#1A202E"
                         android:spinnerMode="dropdown" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:background="@drawable/bg_panel_card"
-                        android:orientation="vertical"
-                        android:padding="12dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Aperçu code Morse du message"
-                            android:textColor="#94A3B8"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:id="@+id/tvMorsePreview"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:fontFamily="monospace"
-                            android:letterSpacing="0.1"
-                            android:text="·— ·—·· · ·—· — ·"
-                            android:textColor="#FFFFFF"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
                 </LinearLayout>
 
                 <!-- SOUS-ÉCRAN 2 : SIRÈNE -->
@@ -867,6 +781,315 @@
                         android:spinnerMode="dropdown" />
                 </LinearLayout>
 
+                <!-- SOUS-ÉCRAN 5 : MORSE (paramètres regroupés) -->
+                <LinearLayout
+                    android:id="@+id/panelMorse"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Tous les paramètres du code Morse sont regroupés ici. L'activation se fait dans chaque onglet (Écran, Sirène, Vibreur, Flash)."
+                        android:textColor="#94A3B8"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Vitesse du code Morse (partagée)"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp" />
+                    <Spinner
+                        android:id="@+id/spMorseSpeed"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_panel_card"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Modules en mode Morse"
+                            android:textColor="#94A3B8"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/tvMorseModulesStatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:lineSpacingExtra="4dp"
+                            android:text="Écran : Inactif · Sirène : Inactif · Vibreur : Inactif · Flash : Inactif"
+                            android:textColor="#FFFFFF"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_panel_card"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Aperçu code Morse du message"
+                            android:textColor="#94A3B8"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/tvMorsePreview"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:fontFamily="monospace"
+                            android:letterSpacing="0.1"
+                            android:text="·— ·—·· · ·—· — ·"
+                            android:textColor="#FFFFFF"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- SOUS-ÉCRAN 6 : ACQUITTEMENT AUTOMATIQUE & ACTIVATION -->
+                <LinearLayout
+                    android:id="@+id/panelAutoAck"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Délai acquittement automatique (10 s à 5 min)"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                    <Spinner
+                        android:id="@+id/spAutoAckSeconds"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="Acquitte automatiquement l'alarme si personne n'appuie sur acquitter."
+                        android:textColor="#94A3B8"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:text="Alarme affichée sur la page principale"
+                        android:textColor="#CBD5E1"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                    <Spinner
+                        android:id="@+id/spAlarmActive"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_spinner_dropdown"
+                        android:popupBackground="#1A202E"
+                        android:spinnerMode="dropdown" />
+
+                    <TextView
+                        android:id="@+id/tvActiveCountInfo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="5 / 10 alarmes actives sur la page principale."
+                        android:textColor="#94A3B8"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- SOUS-ÉCRAN 7 : IMPORTER / EXPORTER (CODE COURT MORSE) -->
+                <LinearLayout
+                    android:id="@+id/panelTransfer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Code court compatible Morse (14 caractères A–Z / 0–9, suivi du message s'il est personnalisé)."
+                        android:textColor="#94A3B8"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_panel_card"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Exporter l'alarme sélectionnée"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <EditText
+                            android:id="@+id/etExportCode"
+                            android:layout_width="match_parent"
+                            android:layout_height="50dp"
+                            android:layout_marginTop="8dp"
+                            android:background="#0B0D11"
+                            android:clickable="true"
+                            android:cursorVisible="false"
+                            android:focusable="true"
+                            android:fontFamily="monospace"
+                            android:inputType="none"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:singleLine="true"
+                            android:textColor="#FFFFFF"
+                            android:textIsSelectable="true"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnCopyExportCode"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="10dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="Copier le code"
+                            android:textAllCaps="false"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="10dp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="Transcription Morse du code :"
+                            android:textColor="#94A3B8"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/tvExportMorsePreview"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="monospace"
+                            android:letterSpacing="0.08"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_panel_card"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Importer un code d'alarme"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <EditText
+                            android:id="@+id/etImportCode"
+                            android:layout_width="match_parent"
+                            android:layout_height="50dp"
+                            android:layout_marginTop="8dp"
+                            android:background="#0B0D11"
+                            android:fontFamily="monospace"
+                            android:hint="Ex. 1A2B3C4D5E6F7G"
+                            android:inputType="textCapCharacters"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:singleLine="true"
+                            android:textColor="#FFFFFF"
+                            android:textColorHint="#64748B"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnPasteImportCode"
+                                android:layout_width="0dp"
+                                android:layout_height="46dp"
+                                android:layout_marginEnd="8dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="Coller"
+                                android:textAllCaps="false"
+                                android:textColor="#F8FAFC"
+                                android:textSize="13sp"
+                                android:textStyle="bold"
+                                app:backgroundTint="#1E2430"
+                                app:cornerRadius="10dp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnImportCode"
+                                android:layout_width="0dp"
+                                android:layout_height="46dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="Importer"
+                                android:textAllCaps="false"
+                                android:textSize="13sp"
+                                android:textStyle="bold"
+                                app:cornerRadius="10dp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvImportFeedback"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+                    </LinearLayout>
+                </LinearLayout>
+
             </LinearLayout>
         </ScrollView>
     </LinearLayout>
@@ -962,6 +1185,48 @@
                     android:textStyle="bold"
                     app:cornerRadius="12dp" />
 
+                <!-- Commande Routine pour paramétrer une alarme -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_panel_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Commande Routine : paramétrer l'alarme"
+                        android:textColor="#FFFFFF"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvRoutineConfigUri"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:fontFamily="monospace"
+                        android:text="alerte-urgence://configure?code=..."
+                        android:textColor="#CBD5E1"
+                        android:textIsSelectable="true"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCopyConfigUri"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="10dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Copier le lien de paramétrage"
+                        android:textAllCaps="false"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="10dp" />
+                </LinearLayout>
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -984,7 +1249,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:lineSpacingExtra="5dp"
-                        android:text="1. Appuyez sur « Autoriser Mode Silencieux / NPD » ci-dessus pour autoriser le son même en mode silencieux.\n\n2. Réglez chaque alarme (Jaune, Orange, Rouge, Magenta, Bleue) via le bouton « Paramètres alarme ».\n\n3. Sur votre Samsung, ouvrez Paramètres &gt; Modes et routines &gt; onglet Routines &gt; (+).\n\n4. Dans « Si », choisissez votre déclencheur (SMS reçu avec un mot clé, appel, notification, bouton latéral…).\n\n5. Dans « Alors », choisissez Applications &gt; Ouvrir une application ou exécuter une action d'application &gt; Alerte Rouge.\n\n6. Sélectionnez la commande voulue : Déclencher alarme Bleue, Orange, Rouge, Magenta ou Jaune (ou le lien alerte-urgence://trigger?alarm=bleue)."
+                        android:text="1. Appuyez sur « Autoriser Mode Silencieux / NPD » ci-dessus.\n\n2. Réglez jusqu'à 10 alarmes (Jaune, Orange, Rouge, Magenta, Bleue, Verte, Cyan, Violette, Rose, Blanche) via « Paramètres alarme ». Seules les alarmes actives apparaissent sur l'accueil.\n\n3. Déclencher via Routine : alerte-urgence://trigger?alarm=rouge\n\n4. Paramétrer via Routine : alerte-urgence://configure?code=CODE (ajoutez &amp;trigger=1 pour déclencher aussitôt).\n\n5. Activer ou masquer une alarme via Routine : alerte-urgence://configure?alarm=verte&amp;active=1 (ou active=0)."
                         android:textColor="#E2E8F0"
                         android:textSize="14sp" />
                 </LinearLayout>

@@ -9,7 +9,8 @@ data class AlarmProfileTheme(
     val shortLabel: String,
     val colorHex: String,
     val textOnColorHex: String,
-    val defaultMessage: String
+    val defaultMessage: String,
+    val defaultActive: Boolean
 ) {
     val colorInt: Int get() = Color.parseColor(colorHex)
     val textOnColorInt: Int get() = Color.parseColor(textOnColorHex)
@@ -17,6 +18,7 @@ data class AlarmProfileTheme(
 
 data class AlarmSettings(
     val alarmId: String = "rouge",
+    val active: Boolean = true,
     val sirenEnabled: Boolean = true,
     val sirenMinHz: Int = 800,
     val sirenMaxHz: Int = 7000,
@@ -49,15 +51,24 @@ data class AlarmSettings(
         private const val PREFS = "alerte_rouge_profiles_v2"
 
         val PROFILES = listOf(
-            AlarmProfileTheme("jaune", "Alarme Jaune", "Jaune", "#EAB308", "#0B0D11", "Alerte Jaune"),
-            AlarmProfileTheme("orange", "Alarme Orange", "Orange", "#EA580C", "#FFFFFF", "Alerte Orange"),
-            AlarmProfileTheme("rouge", "Alarme Rouge", "Rouge", "#DC2626", "#FFFFFF", "Alerte"),
-            AlarmProfileTheme("magenta", "Alarme Magenta", "Magenta", "#C026D3", "#FFFFFF", "Alerte Magenta"),
-            AlarmProfileTheme("bleue", "Alarme Bleue", "Bleue", "#2563EB", "#FFFFFF", "Alerte Bleue")
+            AlarmProfileTheme("jaune", "Alarme Jaune", "Jaune", "#EAB308", "#0B0D11", "Alerte Jaune", true),
+            AlarmProfileTheme("orange", "Alarme Orange", "Orange", "#EA580C", "#FFFFFF", "Alerte Orange", true),
+            AlarmProfileTheme("rouge", "Alarme Rouge", "Rouge", "#DC2626", "#FFFFFF", "Alerte", true),
+            AlarmProfileTheme("magenta", "Alarme Magenta", "Magenta", "#C026D3", "#FFFFFF", "Alerte Magenta", true),
+            AlarmProfileTheme("bleue", "Alarme Bleue", "Bleue", "#2563EB", "#FFFFFF", "Alerte Bleue", true),
+            AlarmProfileTheme("verte", "Alarme Verte", "Verte", "#16A34A", "#FFFFFF", "Alerte Verte", false),
+            AlarmProfileTheme("cyan", "Alarme Cyan", "Cyan", "#06B6D4", "#0B0D11", "Alerte Cyan", false),
+            AlarmProfileTheme("violette", "Alarme Violette", "Violette", "#7C3AED", "#FFFFFF", "Alerte Violette", false),
+            AlarmProfileTheme("rose", "Alarme Rose", "Rose", "#EC4899", "#FFFFFF", "Alerte Rose", false),
+            AlarmProfileTheme("blanche", "Alarme Blanche", "Blanche", "#F8FAFC", "#0B0D11", "Alerte Blanche", false)
         )
 
         fun themeFor(alarmId: String?): AlarmProfileTheme {
             return PROFILES.firstOrNull { it.id == alarmId } ?: PROFILES[2] // rouge par défaut
+        }
+
+        fun getActiveProfiles(context: Context): List<AlarmProfileTheme> {
+            return PROFILES.filter { load(context, it.id).active }
         }
 
         fun getSelectedAlarmId(context: Context): String {
@@ -78,6 +89,7 @@ data class AlarmSettings(
             val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             return AlarmSettings(
                 alarmId = theme.id,
+                active = p.getBoolean("${prefix}active", theme.defaultActive),
                 sirenEnabled = p.getBoolean("${prefix}sirenEnabled", true),
                 sirenMinHz = p.getInt("${prefix}sirenMinHz", 800),
                 sirenMaxHz = p.getInt("${prefix}sirenMaxHz", 7000),
@@ -112,6 +124,7 @@ data class AlarmSettings(
             val theme = themeFor(s.alarmId)
             val prefix = "${theme.id}_"
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean("${prefix}active", s.active)
                 .putBoolean("${prefix}sirenEnabled", s.sirenEnabled)
                 .putInt("${prefix}sirenMinHz", s.sirenMinHz)
                 .putInt("${prefix}sirenMaxHz", s.sirenMaxHz)

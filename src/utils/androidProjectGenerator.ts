@@ -3,6 +3,7 @@ import { AlarmConfig } from '../types/alarm';
 
 import manifestXml from '../../android/app/src/main/AndroidManifest.xml?raw';
 import alarmSettingsKt from '../../android/app/src/main/java/com/alerte/urgence/AlarmSettings.kt?raw';
+import alarmCodecKt from '../../android/app/src/main/java/com/alerte/urgence/AlarmCodec.kt?raw';
 import volumeOverrideManagerKt from '../../android/app/src/main/java/com/alerte/urgence/VolumeOverrideManager.kt?raw';
 import sirenAudioEngineKt from '../../android/app/src/main/java/com/alerte/urgence/SirenAudioEngine.kt?raw';
 import torchStrobeControllerKt from '../../android/app/src/main/java/com/alerte/urgence/TorchStrobeController.kt?raw';
@@ -75,8 +76,14 @@ export function generateAndroidProjectFiles(config: AlarmConfig): AndroidSourceF
     {
       path: 'app/src/main/java/com/alerte/urgence/AlarmSettings.kt',
       language: 'kotlin',
-      description: 'Stockage indépendant des 5 profils d’alarme via SharedPreferences.',
+      description: 'Stockage indépendant des 10 profils d’alarme via SharedPreferences.',
       content: alarmSettingsKt,
+    },
+    {
+      path: 'app/src/main/java/com/alerte/urgence/AlarmCodec.kt',
+      language: 'kotlin',
+      description: 'Encodeur/décodeur ultra-court (14 car. A-Z0-9) compatible code Morse pour import/export et Routines.',
+      content: alarmCodecKt,
     },
     {
       path: 'app/src/main/java/com/alerte/urgence/SirenAudioEngine.kt',

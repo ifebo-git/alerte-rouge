@@ -1,4 +1,14 @@
-export type AlarmId = 'rouge' | 'orange' | 'jaune' | 'magenta' | 'bleue';
+export type AlarmId =
+  | 'jaune'
+  | 'orange'
+  | 'rouge'
+  | 'magenta'
+  | 'bleue'
+  | 'verte'
+  | 'cyan'
+  | 'violette'
+  | 'rose'
+  | 'blanche';
 
 export type ScreenColorMode = 'color-white' | 'color-black' | 'solid-color';
 
@@ -31,6 +41,7 @@ export interface AlarmThemeMeta {
   borderHex: string;
   textOnAccent: string;
   defaultMessage: string;
+  defaultActive: boolean;
 }
 
 export const ALARM_THEMES: Record<AlarmId, AlarmThemeMeta> = {
@@ -44,6 +55,7 @@ export const ALARM_THEMES: Record<AlarmId, AlarmThemeMeta> = {
     borderHex: 'rgba(234, 179, 8, 0.45)',
     textOnAccent: '#0B0D11',
     defaultMessage: 'Alerte Jaune',
+    defaultActive: true,
   },
   orange: {
     id: 'orange',
@@ -55,6 +67,7 @@ export const ALARM_THEMES: Record<AlarmId, AlarmThemeMeta> = {
     borderHex: 'rgba(234, 88, 12, 0.45)',
     textOnAccent: '#FFFFFF',
     defaultMessage: 'Alerte Orange',
+    defaultActive: true,
   },
   rouge: {
     id: 'rouge',
@@ -66,6 +79,7 @@ export const ALARM_THEMES: Record<AlarmId, AlarmThemeMeta> = {
     borderHex: 'rgba(220, 38, 38, 0.45)',
     textOnAccent: '#FFFFFF',
     defaultMessage: 'Alerte',
+    defaultActive: true,
   },
   magenta: {
     id: 'magenta',
@@ -77,6 +91,7 @@ export const ALARM_THEMES: Record<AlarmId, AlarmThemeMeta> = {
     borderHex: 'rgba(192, 38, 211, 0.45)',
     textOnAccent: '#FFFFFF',
     defaultMessage: 'Alerte Magenta',
+    defaultActive: true,
   },
   bleue: {
     id: 'bleue',
@@ -88,12 +103,87 @@ export const ALARM_THEMES: Record<AlarmId, AlarmThemeMeta> = {
     borderHex: 'rgba(37, 99, 235, 0.45)',
     textOnAccent: '#FFFFFF',
     defaultMessage: 'Alerte Bleue',
+    defaultActive: true,
+  },
+  verte: {
+    id: 'verte',
+    label: 'Alarme Verte',
+    shortLabel: 'Verte',
+    hex: '#16A34A',
+    hoverHex: '#15803D',
+    softBg: 'rgba(22, 163, 74, 0.14)',
+    borderHex: 'rgba(22, 163, 74, 0.45)',
+    textOnAccent: '#FFFFFF',
+    defaultMessage: 'Alerte Verte',
+    defaultActive: false,
+  },
+  cyan: {
+    id: 'cyan',
+    label: 'Alarme Cyan',
+    shortLabel: 'Cyan',
+    hex: '#06B6D4',
+    hoverHex: '#0891B2',
+    softBg: 'rgba(6, 182, 212, 0.14)',
+    borderHex: 'rgba(6, 182, 212, 0.45)',
+    textOnAccent: '#0B0D11',
+    defaultMessage: 'Alerte Cyan',
+    defaultActive: false,
+  },
+  violette: {
+    id: 'violette',
+    label: 'Alarme Violette',
+    shortLabel: 'Violette',
+    hex: '#7C3AED',
+    hoverHex: '#6D28D9',
+    softBg: 'rgba(124, 58, 237, 0.14)',
+    borderHex: 'rgba(124, 58, 237, 0.45)',
+    textOnAccent: '#FFFFFF',
+    defaultMessage: 'Alerte Violette',
+    defaultActive: false,
+  },
+  rose: {
+    id: 'rose',
+    label: 'Alarme Rose',
+    shortLabel: 'Rose',
+    hex: '#EC4899',
+    hoverHex: '#DB2777',
+    softBg: 'rgba(236, 72, 153, 0.14)',
+    borderHex: 'rgba(236, 72, 153, 0.45)',
+    textOnAccent: '#FFFFFF',
+    defaultMessage: 'Alerte Rose',
+    defaultActive: false,
+  },
+  blanche: {
+    id: 'blanche',
+    label: 'Alarme Blanche',
+    shortLabel: 'Blanche',
+    hex: '#F8FAFC',
+    hoverHex: '#E2E8F0',
+    softBg: 'rgba(248, 250, 252, 0.12)',
+    borderHex: 'rgba(248, 250, 252, 0.45)',
+    textOnAccent: '#0B0D11',
+    defaultMessage: 'Alerte Blanche',
+    defaultActive: false,
   },
 };
 
-export const ALARM_ORDER: AlarmId[] = ['jaune', 'orange', 'rouge', 'magenta', 'bleue'];
+export const ALARM_ORDER: AlarmId[] = [
+  'jaune',
+  'orange',
+  'rouge',
+  'magenta',
+  'bleue',
+  'verte',
+  'cyan',
+  'violette',
+  'rose',
+  'blanche',
+];
 
 export interface AlarmConfig {
+  // Visibilité sur la page principale
+  active: boolean;
+
   // 1) Écran
   screenFlashEnabled: boolean;
   screenFlashHz: number;
@@ -160,13 +250,16 @@ export interface HardwareLiveState {
 }
 
 export function createDefaultAlarmConfig(id: AlarmId): AlarmConfig {
+  const theme = ALARM_THEMES[id];
   return {
+    active: theme.defaultActive,
+
     screenFlashEnabled: true,
     screenFlashHz: 6,
     screenColorMode: 'color-white',
     screenMaxBrightness: true,
     showAlertText: true,
-    alertText: ALARM_THEMES[id].defaultMessage,
+    alertText: theme.defaultMessage,
     textOrientation: '0',
     textFitMode: 'single-line',
 
@@ -198,13 +291,11 @@ export function createDefaultAlarmConfig(id: AlarmId): AlarmConfig {
 }
 
 export function createDefaultProfiles(): AlarmProfilesMap {
-  return {
-    jaune: createDefaultAlarmConfig('jaune'),
-    orange: createDefaultAlarmConfig('orange'),
-    rouge: createDefaultAlarmConfig('rouge'),
-    magenta: createDefaultAlarmConfig('magenta'),
-    bleue: createDefaultAlarmConfig('bleue'),
-  };
+  const map = {} as AlarmProfilesMap;
+  for (const id of ALARM_ORDER) {
+    map[id] = createDefaultAlarmConfig(id);
+  }
+  return map;
 }
 
 export const DEFAULT_INITIAL_VOLUMES: VolumeChannels = {

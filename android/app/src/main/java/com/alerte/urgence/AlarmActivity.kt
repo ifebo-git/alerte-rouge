@@ -345,7 +345,12 @@ class AlarmActivity : AppCompatActivity() {
     private fun applyScreenFrame(phase: Boolean) {
         val alarmColor = profileTheme.colorInt
         val onAlarmText = profileTheme.textOnColorInt
-        val contrastColorOnWhite = if (profileTheme.id == "jaune") Color.parseColor("#0B0D11") else alarmColor
+        val contrastColorOnWhite =
+            if (profileTheme.id == "jaune" || profileTheme.id == "blanche" || profileTheme.id == "cyan") {
+                Color.parseColor("#0B0D11")
+            } else {
+                alarmColor
+            }
 
         if (!settings.screenFlashEnabled) {
             rootContainer.setBackgroundColor(Color.parseColor("#12151C"))

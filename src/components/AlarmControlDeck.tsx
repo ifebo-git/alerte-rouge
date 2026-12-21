@@ -22,6 +22,7 @@ import { AlarmLogo } from './AlarmLogo';
 
 interface AlarmControlDeckProps {
   selectedAlarmId: AlarmId;
+  activeAlarmIds: AlarmId[];
   config: AlarmConfig;
   hardware: HardwareLiveState;
   initialVolumes: VolumeChannels;
@@ -54,6 +55,7 @@ const VIBRATION_LABELS: Record<AlarmConfig['vibrationType'], string> = {
 
 export const AlarmControlDeck: React.FC<AlarmControlDeckProps> = ({
   selectedAlarmId,
+  activeAlarmIds,
   config,
   hardware,
   initialVolumes,
@@ -181,13 +183,14 @@ export const AlarmControlDeck: React.FC<AlarmControlDeckProps> = ({
               </div>
             </div>
 
-            {/* 5 Boutons choix de la couleur de l'alerte */}
+            {/* Boutons choix de la couleur de l'alerte (alarmes actives uniquement, max 10) */}
             <div className="mt-6">
               <p className="text-xs font-semibold text-zinc-300">
-                Choix de la couleur de l&apos;alerte
+                Choix de la couleur de l&apos;alerte ({activeAlarmIds.length} active
+                {activeAlarmIds.length > 1 ? 's' : ''})
               </p>
-              <div className="mt-2.5 grid grid-cols-3 gap-2.5 sm:grid-cols-5">
-                {ALARM_ORDER.map((id) => {
+              <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5">
+                {activeAlarmIds.map((id) => {
                   const item = ALARM_THEMES[id];
                   const selected = id === selectedAlarmId;
                   return (

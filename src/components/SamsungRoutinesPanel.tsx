@@ -1,23 +1,40 @@
-import React, { useState } from 'react';
-import { ArrowLeft, Check, Copy, Heart, Play, Smartphone } from 'lucide-react';
-import { ALARM_ORDER, ALARM_THEMES, AlarmId } from '../types/alarm';
+import React, { useMemo, useState } from 'react';
+import { ArrowLeft, Check, Copy, Heart, Play, SlidersHorizontal, Smartphone } from 'lucide-react';
+import { ALARM_ORDER, ALARM_THEMES, AlarmConfig, AlarmId } from '../types/alarm';
+import { encodeAlarmCode } from '../utils/alarmCodec';
 
 interface SamsungRoutinesPanelProps {
   selectedAlarmId: AlarmId;
+  config: AlarmConfig;
   onSimulateRoutineLaunch: (alarmId: AlarmId) => void;
   onBack: () => void;
 }
 
 export const SamsungRoutinesPanel: React.FC<SamsungRoutinesPanelProps> = ({
   selectedAlarmId,
+  config,
   onSimulateRoutineLaunch,
   onBack,
 }) => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [triggerAfterConfig, setTriggerAfterConfig] = useState(false);
   const theme = ALARM_THEMES[selectedAlarmId];
 
   const origin =
     typeof window !== 'undefined' ? window.location.origin : 'https://votre-app';
+
+  const shortCode = useMemo(
+    () => encodeAlarmCode(selectedAlarmId, config),
+    [selectedAlarmId, config]
+  );
+
+  const encodedCode = encodeURIComponent(shortCode);
+  const configureUri = `alerte-urgence://configure?code=${encodedCode}${
+    triggerAfterConfig ? '&trigger=1' : ''
+  }`;
+  const configureWebUrl = `${origin}/?routine=configure&code=${encodedCode}${
+    triggerAfterConfig ? '&trigger=1' : ''
+  }`;
 
   const copyValue = async (key: string, value: string) => {
     try {
@@ -46,7 +63,7 @@ export const SamsungRoutinesPanel: React.FC<SamsungRoutinesPanelProps> = ({
               Comment utiliser l&apos;alerte (Samsung Routines)
             </h2>
             <p className="mt-0.5 text-xs sm:text-sm text-zinc-400">
-              Activez n&apos;importe quelle alarme (Bleue, Orange, Rouge, Magenta, Jaune) automatiquement.
+              Déclenchez ou paramétrez les 10 alarmes automatiquement via code court ou lien URI.
             </p>
           </div>
         </div>
@@ -73,6 +90,74 @@ export const SamsungRoutinesPanel: React.FC<SamsungRoutinesPanelProps> = ({
         </p>
       </section>
 
+      {/* Commande Routine pour paramétrer une alarme */}
+      <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <SlidersHorizontal className="h-5 w-5" style={{ color: theme.hex }} />
+            <div>
+              <h3 className="font-display text-lg font-bold text-white">
+                Commande Routine : Paramétrer une alarme
+              </h3>
+              <p className="text-xs text-zinc-400">
+                Reconfigurez automatiquement <strong>{theme.label}</strong> (tous ses paramètres) via
+                son code court compatible Morse.
+              </p>
+            </div>
+          </div>
+
+          <select
+            aria-label="Action après paramétrage"
+            value={triggerAfterConfig ? 'trigger' : 'only'}
+            onChange={(e) => setTriggerAfterConfig(e.target.value === 'trigger')}
+            className="min-h-[40px] rounded-xl border border-zinc-700 bg-[#0B0D11] px-3 text-xs font-bold text-white"
+          >
+            <option value="only">Paramétrer seulement</option>
+            <option value="trigger">Paramétrer et déclencher</option>
+          </select>
+        </div>
+
+        <div className="space-y-3 rounded-xl border border-zinc-800 bg-[#0B0D11] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] font-semibold text-zinc-400">
+                Lien URI Android (action : <span className="font-mono text-zinc-200">com.alerte.urgence.ACTION_CONFIGURE_ALARM</span>)
+              </div>
+              <div className="mt-0.5 truncate font-mono text-xs font-bold text-white">
+                {configureUri}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => void copyValue('cfg-uri', configureUri)}
+                style={{ backgroundColor: theme.hex, color: theme.textOnAccent }}
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-3 text-xs font-bold"
+              >
+                {copiedKey === 'cfg-uri' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                <span>Copier URI</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void copyValue('cfg-web', configureWebUrl)}
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-900 px-3 text-xs font-semibold text-zinc-200 hover:bg-zinc-800"
+              >
+                {copiedKey === 'cfg-web' ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                <span>URL web</span>
+              </button>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-zinc-400 leading-relaxed">
+            Vous pouvez aussi activer ou masquer une alarme sur l&apos;accueil via{' '}
+            <code className="font-mono text-zinc-200">
+              alerte-urgence://configure?alarm={selectedAlarmId}&amp;active=1
+            </code>{' '}
+            (ou <code className="font-mono text-zinc-200">active=0</code>).
+          </p>
+        </div>
+      </section>
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Step-by-step Samsung Routines Guide */}
         <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6 space-y-4">
@@ -85,36 +170,37 @@ export const SamsungRoutinesPanel: React.FC<SamsungRoutinesPanelProps> = ({
 
           <ol className="space-y-3 text-sm text-zinc-300 leading-relaxed">
             <li>
-              <strong className="text-white">1.</strong> Ouvrez d&apos;abord l&apos;application <strong>Alerte Rouge</strong> sur votre Samsung et appuyez sur <strong>Autoriser Mode Silencieux / Ne Pas Déranger</strong> (ainsi que la permission Caméra).
+              <strong className="text-white">1.</strong> Ouvrez d&apos;abord l&apos;application{' '}
+              <strong>Alerte Rouge</strong> sur votre Samsung et appuyez sur{' '}
+              <strong>Autoriser Mode Silencieux / Ne Pas Déranger</strong> (ainsi que la permission Caméra).
             </li>
             <li>
-              <strong className="text-white">2.</strong> Réglez indépendamment chaque couleur d&apos;alarme (<strong>Jaune, Orange, Rouge, Magenta, Bleue</strong>) selon le scénario voulu.
+              <strong className="text-white">2.</strong> Configurez jusqu&apos;à{' '}
+              <strong>10 alarmes</strong> et choisissez celles qui sont <strong>actives</strong> sur la page principale via l&apos;onglet <strong>Acquitt.</strong>.
             </li>
             <li>
-              <strong className="text-white">3.</strong> Sur le téléphone, ouvrez <strong>Paramètres &gt; Modes et routines &gt; onglet Routines &gt; (+)</strong>.
+              <strong className="text-white">3.</strong> Sur le téléphone, ouvrez{' '}
+              <strong>Paramètres &gt; Modes et routines &gt; onglet Routines &gt; (+)</strong>.
             </li>
             <li>
               <strong className="text-white">4.</strong> Dans <strong>Si</strong>, choisissez votre déclencheur (SMS reçu avec un mot précis, appel manqué, notification, niveau batterie, bouton latéral…).
             </li>
             <li>
-              <strong className="text-white">5.</strong> Dans <strong>Alors</strong>, choisissez <strong>Applications &gt; Ouvrir une application ou exécuter une action d&apos;application</strong>.
-            </li>
-            <li>
-              <strong className="text-white">6.</strong> Touchez <strong>Alerte Rouge</strong> et sélectionnez la commande exacte souhaitée : <strong>Déclencher alarme Bleue</strong>, <strong>Orange</strong>, <strong>Rouge</strong>, <strong>Magenta</strong> ou <strong>Jaune</strong>.
+              <strong className="text-white">5.</strong> Dans <strong>Alors</strong>, choisissez{' '}
+              <strong>Applications &gt; Ouvrir un lien</strong> pour coller un lien{' '}
+              <code className="font-mono text-xs text-zinc-200">alerte-urgence://trigger?alarm=...</code> ou{' '}
+              <code className="font-mono text-xs text-zinc-200">alerte-urgence://configure?code=...</code>.
             </li>
           </ol>
         </section>
 
-        {/* Direct Deep Links & Quick Test per Color */}
+        {/* Direct Deep Links & Quick Test per Color (all 10) */}
         <section className="rounded-2xl border border-zinc-800/90 bg-[#12151C] p-6 space-y-4">
           <h3 className="font-display text-lg font-bold text-white">
-            Commandes par alarme &amp; liens directs
+            Commandes par alarme ({ALARM_ORDER.length} couleurs)
           </h3>
-          <p className="text-xs text-zinc-400">
-            Vous pouvez aussi utiliser les liens URI ci-dessous (Ouvrir un lien / URL) ou tester chaque couleur directement :
-          </p>
 
-          <div className="space-y-2.5">
+          <div className="max-h-[420px] space-y-2.5 overflow-y-auto pr-1">
             {ALARM_ORDER.map((id) => {
               const item = ALARM_THEMES[id];
               const uri = `alerte-urgence://trigger?alarm=${id}`;

@@ -25,6 +25,7 @@ import {
   HardwareLiveState,
   VolumeChannels,
 } from './types/alarm';
+import { decodeAlarmCode } from './utils/alarmCodec';
 import { buildMorseSchedule } from './utils/morseCode';
 import { SirenEngine } from './utils/sirenEngine';
 import { TorchEngine } from './utils/torchEngine';
@@ -86,7 +87,9 @@ export default function App() {
   const [profiles, setProfiles] = useState<AlarmProfilesMap>(loadStoredProfiles);
   const [initialVolumes, setInitialVolumes] = useState<VolumeChannels>(loadStoredVolumes);
   const [lastRestoredAt, setLastRestoredAt] = useState<number | null>(null);
+  const [routineNotice, setRoutineNotice] = useState<string | null>(null);
 
+  const activeAlarmIds = ALARM_ORDER.filter((id) => profiles[id].active);
   const activeConfig = profiles[selectedAlarmId];
   const theme = ALARM_THEMES[selectedAlarmId];
 
@@ -332,14 +335,56 @@ export default function App() {
     [selectedAlarmId]
   );
 
-  // Support launching directly via Samsung Routines URL shortcut (?routine=trigger&alarm=bleue)
+  const handleImportAlarm = useCallback((alarmId: AlarmId, next: AlarmConfig) => {
+    setProfiles((prev) => ({
+      ...prev,
+      [alarmId]: next,
+    }));
+    setSelectedAlarmId(alarmId);
+  }, []);
+
+  // Si l'alarme sélectionnée est masquée et qu'on est sur la page principale, sélectionner la première alarme active
+  useEffect(() => {
+    if (activeTab === 'alarm' && !profiles[selectedAlarmId].active && activeAlarmIds.length > 0) {
+      setSelectedAlarmId(activeAlarmIds[0]);
+    }
+  }, [activeTab, profiles, selectedAlarmId, activeAlarmIds]);
+
+  // Support launching or configuring directly via Samsung Routines URL shortcut
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const routine = params.get('routine');
     const alarmParam = params.get('alarm') as AlarmId | null;
-    if (
-      params.get('routine') === 'trigger' ||
-      window.location.hash === '#alerte'
-    ) {
+    const codeParam = params.get('code');
+    const activeParam = params.get('active');
+    const shouldTrigger = params.get('trigger') === '1';
+
+    if (routine === 'configure' || codeParam) {
+      if (codeParam) {
+        const res = decodeAlarmCode(codeParam);
+        if (res.ok) {
+          const { alarmId, config: decoded } = res.value;
+          setProfiles((prev) => ({ ...prev, [alarmId]: decoded }));
+          setSelectedAlarmId(alarmId);
+          setRoutineNotice(`${ALARM_THEMES[alarmId].label} paramétrée via Routine.`);
+          if (shouldTrigger) {
+            void triggerAlarm(alarmId);
+          }
+        } else {
+          setRoutineNotice(`Routine invalide : ${res.error}`);
+        }
+      } else if (alarmParam && ALARM_ORDER.includes(alarmParam) && activeParam !== null) {
+        const nextActive = activeParam === '1' || activeParam === 'true';
+        setProfiles((prev) => ({
+          ...prev,
+          [alarmParam]: { ...prev[alarmParam], active: nextActive },
+        }));
+        setSelectedAlarmId(alarmParam);
+        setRoutineNotice(
+          `${ALARM_THEMES[alarmParam].label} ${nextActive ? 'activée' : 'masquée'} via Routine.`
+        );
+      }
+    } else if (routine === 'trigger' || window.location.hash === '#alerte') {
       const target =
         alarmParam && ALARM_ORDER.includes(alarmParam) ? alarmParam : selectedAlarmId;
       void triggerAlarm(target);
@@ -425,9 +470,23 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        {routineNotice && (
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/40 bg-emerald-950/50 px-4 py-3 text-xs font-semibold text-emerald-200">
+            <span>{routineNotice}</span>
+            <button
+              type="button"
+              onClick={() => setRoutineNotice(null)}
+              className="rounded-lg border border-emerald-500/40 px-2.5 py-1 text-[11px] font-bold hover:bg-emerald-900/50"
+            >
+              OK
+            </button>
+          </div>
+        )}
+
         {activeTab === 'alarm' && (
           <AlarmControlDeck
             selectedAlarmId={selectedAlarmId}
+            activeAlarmIds={activeAlarmIds}
             config={activeConfig}
             hardware={hardware}
             initialVolumes={initialVolumes}
@@ -451,10 +510,12 @@ export default function App() {
         {activeTab === 'settings' && (
           <SettingsPanel
             selectedAlarmId={selectedAlarmId}
+            profiles={profiles}
             config={activeConfig}
             initialVolumes={initialVolumes}
             onSelectAlarm={setSelectedAlarmId}
             onChangeConfig={handleUpdateSelectedConfig}
+            onImportAlarm={handleImportAlarm}
             onChangeInitialVolumes={setInitialVolumes}
             onTriggerAlarm={(id) => void triggerAlarm(id)}
             onBack={() => setActiveTab('alarm')}
@@ -464,6 +525,7 @@ export default function App() {
         {activeTab === 'guide' && (
           <SamsungRoutinesPanel
             selectedAlarmId={selectedAlarmId}
+            config={activeConfig}
             onSimulateRoutineLaunch={(id) => void triggerAlarm(id)}
             onBack={() => setActiveTab('alarm')}
           />

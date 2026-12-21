@@ -90,13 +90,18 @@ export const FullscreenAlarmOverlay: React.FC<FullscreenAlarmOverlayProps> = ({
   let ackFgStyle = '#FFFFFF';
   let ackBorderStyle = '#FFFFFF';
 
+  const onWhiteFg =
+    theme.id === 'jaune' || theme.id === 'blanche' || theme.id === 'cyan'
+      ? '#0B0D11'
+      : theme.hex;
+
   if (config.screenFlashEnabled) {
     if (config.screenMorseEnabled) {
       if (config.screenColorMode === 'color-white') {
         if (phase) {
           // Flash lumineux ON
           bgStyle = '#FFFFFF';
-          fgStyle = theme.id === 'jaune' ? '#0B0D11' : theme.hex;
+          fgStyle = onWhiteFg;
           ackBgStyle = theme.hex;
           ackFgStyle = theme.textOnAccent;
           ackBorderStyle = '#0B0D11';
@@ -133,7 +138,7 @@ export const FullscreenAlarmOverlay: React.FC<FullscreenAlarmOverlayProps> = ({
         ackBorderStyle = '#FFFFFF';
       } else {
         bgStyle = '#FFFFFF';
-        fgStyle = theme.id === 'jaune' ? '#0B0D11' : theme.hex;
+        fgStyle = onWhiteFg;
         ackBgStyle = theme.hex;
         ackFgStyle = theme.textOnAccent;
         ackBorderStyle = '#0B0D11';
